@@ -1,0 +1,139 @@
+# Endearingly — Ringly
+
+[English](README.md) | **日本語**
+
+Ringly は、ブラウザの中で暮らすローカルなバーチャルコンパニオンです。Web カメラで見て、マイクで聞いて、ローカルの LLM で会話し、ローカルの音声合成エンジンで話します。キャラクターは Canvas 上にプロシージャルに描かれるチビキャラです。
+
+ほぼすべてが自分のマシン上で動作します。CDN から取得するのはビジョンモデルとランタイムライブラリのみです。アプリの UI とソースコードのコメントはインドネシア語で書かれています。
+
+## 機能
+
+- **視覚 (Vision)** — [Human](https://github.com/vladmandic/human) を Web Worker 内で実行し、顔メッシュ、虹彩、感情、年齢・性別推定、姿勢推定、手のランドマークとジェスチャー認識（サムズアップ、ピース、開いた手のひら）、物体検出を行います。
+- **聴覚 (Hearing)** — `llama-server` でローカルに提供される **Qwen3-ASR 1.7B** による VAD と音声認識。ローカルサーバーが利用できない場合はブラウザの Web Speech API にフォールバックします。
+- **頭脳 (Brain)** — [Ollama](http://localhost:11434) で提供される任意のモデルによるチャット。Ollama が動いていない場合はルールベースの簡易応答にフォールバックします。
+- **音声 (Voice)** — [Supertonic](https://github.com/supertone-inc/supertonic) によるローカルニューラル TTS（ONNX Runtime Web、WebGPU 優先・WASM フォールバック）。ピッチ・テンポ・音量の調整、5 種類の声質 (F1–F5)、音声出力の RMS に連動したリップシンク。失敗時は Edge の `speechSynthesis` にフォールバックします。
+- **キャラクター** — Canvas 上にプロシージャルに描かれる手描き風チビキャラ。約 50 種類の表情、ジェスチャー、顔を追従する首の動き、タッチへの反応（パーソナルスペースのゾーンを含む）、髪型・瞳・衣装・アクセサリーのカスタマイズに対応。
+- **Kaomoji モード** — 軽量なフォールバックとしての顔文字モード。
+- **モニターパネル** — FPS、検出・STT・TTS・応答のレイテンシ、RAM / VRAM / GPU 使用率をリアルタイム表示。
+- **ローカルファースト** — テレメトリやアカウントは不要。ローカル STT サーバーはアプリ自身のオリジンからのリクエストのみ受け付けます。
+
+## アーキテクチャ
+
+```
+Mulai.bat -> server.ps1 (HttpListener :8765)
+              |- index.html、JS モジュール、/supertonic/* を配信
+              |- llama-server.exe :8766 を起動（Qwen3-ASR 1.7B、CUDA、CORS は :8765 に限定）
+              \- /stat -> CPU/RAM/VRAM/GPU のメトリクス（別 runspace、モニターパネル表示中のみ収集）
+
+ブラウザ (Edge / Chrome)
+  |- 視覚   : eyes-worker.js（Web Worker、Human.js、WebGL）-> 顔・感情・身体・手・物体
+  |- 頭脳   : Ollama localhost:11434（フォールバック: 正規表現ベースの simpleReply）
+  |- 音声   : ブラウザ内 Supertonic TTS（ONNX Runtime WebGPU -> WASM）-> Edge speechSynthesis へフォールバック
+  |- 聴覚   : stt.js（VAD + WAV チャンク -> llama-server）-> Web Speech API へフォールバック
+  \- 描画   : chibi.js（プロシージャルな Canvas キャラクター）または Kaomoji モード
+```
+
+## プロジェクト構成
+
+| ファイル | 役割 |
+|---|---|
+| `Mulai.bat` | ランチャー — `server.ps1 -Buka` を実行 |
+| `server.ps1` | `localhost:8765` のローカル静的サーバー、llama-server の起動・停止、`/stat` メトリクス |
+| `index.html` | メインアプリ：状態管理、TTS、STT、頭脳、視覚ループ、タッチ処理、ムード、UI |
+| `stt.js` | マイク入力（16 kHz）、VAD による発話切り出し、WAV エンコード、文字起こしリクエスト |
+| `eyes.js` | 視覚ラッパー：ジェスチャー判定、要約、Canvas オーバーレイ、ハング時の Worker 再起動 |
+| `eyes-worker.js` | Human.js を読み込んで実行する Web Worker |
+| `chibi.js` | プロシージャルなチビキャラ：表情、ポーズ、髪型・衣装オプション、タッチ判定ゾーン |
+| `monitor.js` | モニターパネルのデータ収集と描画 |
+| `supertonic/` | 同梱の Supertonic TTS スクリプト、声質 `F1`–`F5`、および（git 管理外の）ONNX モデル |
+
+## 動作環境
+
+- Windows 10/11 と PowerShell
+- Microsoft Edge または Google Chrome（Web Speech API / WebGPU）
+- NVIDIA GPU と CUDA 13 ドライバー（強く推奨 — 4 つの処理が 1 枚の GPU を共有します）
+- 初回読み込み時にインターネット接続が必要（Human.js のモデル、ONNX Runtime Web、Poppins フォントを CDN から取得）
+- 任意：[Ollama](https://ollama.com) といずれかのチャットモデル
+
+## セットアップ
+
+モデルの大容量ファイルは GitHub のサイズ制限を超えるため git から除外されています。以下のフォルダを作成し、図のようにファイルを配置してください。
+
+```text
+stt/
+  llama/   llama-server.exe とその DLL 群（llama.cpp の Windows CUDA 13.5 x64 リリースビルド）
+  model/   Qwen3-ASR-1.7B-Q8_0.gguf
+           mmproj-Qwen3-ASR-1.7B-Q8_0.gguf
+supertonic/
+  onnx/    duration_predictor.onnx
+           text_encoder.onnx
+           vector_estimator.onnx
+           vocoder.onnx
+           tts.json
+           unicode_indexer.json
+```
+
+- `stt/llama/` は llama.cpp 公式の Windows CUDA リリース（`llama-*-bin-win-cuda-13.5-x64.zip` と対応する `cudart-llama-bin-win-cuda-13.5-x64.zip` を同じフォルダに展開）から取得します。
+- `stt/model/` は Qwen3-ASR 1.7B の GGUF Q8_0 配布物（モデル本体と `mmproj` プロジェクター）から取得します。
+- `supertonic/onnx/` は Supertonic リポジトリの `web/onnx` アセットから取得します。
+
+任意 — 本格的な会話応答には：
+
+```bash
+ollama pull <任意のチャットモデル>
+```
+
+## 実行方法
+
+1. `Mulai.bat` をダブルクリック（Edge で `http://localhost:8765` が開きます）。または手動で実行：
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File server.ps1 -Buka
+   ```
+
+2. **Bangunkan**（「起こして」）をクリック。Ringly が挨拶し、聴覚・頭脳・カメラ・視覚を読み込みます。
+3. 話しかける、メッセージ欄に入力する、キャラクターに触れるなどして操作します。
+
+PowerShell ウィンドウを閉じると、llama-server を含むすべてのプロセスが停止します。
+
+### 実行時の流れ
+
+- 150 ms ごとにカメラのフレームが視覚 Worker に送られます。結果は顔・感情・身体・手・物体の状態を更新し、首の追従や状況に応じたリアクション（戻ってきたときの挨拶、サムズアップへの返答、「近すぎる」驚きなど）をクールダウン付きで発動させます。
+- マイク音声は適応型 VAD（大きなチャンクが 2 回続くと開始、0.8 秒の無音または 20 秒で終了）で発話ごとに切り出されます。発話中は約 1 秒ごとに中間文字起こしを要求し、確定した文字起こしを `hear()` に渡します。
+- `feel()` がキーワードから表情を選び、応答は Ollama（インドネシア語のシステムプロンプト、最大 2 文）または正規表現フォールバックから生成されます。
+- 応答は文単位に分割されます。文 *n* を再生しながら Supertonic が文 *n+1* を合成し、口の動きは出力音声の RMS に追従します。次の発話の取り込みは発話とエコーが収まってから再開します。
+
+### サイドパネル
+
+- カメラプレビュー — クリックで拡大、もう一度クリックで元に戻る。
+- Ringly が見ているものの要約と検出の詳細。
+- マイクの状態、リアルタイムの中間文字起こし、文字起こし履歴（直近 30 件）。
+- 表示モード：**Chibi** と **Kaomoji**（Live2D・3D・Real は未実装のプレースホルダー）。
+- **Tampilan Chibi** — 髪型、瞳、服、スカート、色、背景。
+- **Coba ekspresi** — 任意の表情を数秒間プレビュー。
+- **Monitor** — パフォーマンスとハードウェアの統計。
+- **Pengaturan** — 声質 F1–F5、音量、ピッチ、テンポ、音声テスト、フルスクリーン。
+- キーボード：`H` でサイドパネルの表示切替。キャラクターの頭・頬・鼻・手などをクリック／タッチすると反応します。
+
+## 設定
+
+- アプリのオリジンとポート：`server.ps1` の `$port = 8765`。
+- STT サーバーの URL：`stt.js` の `URL_STT`（`http://127.0.0.1:8766`）。
+- Ollama のエンドポイント：`index.html` の `findModel` / `reply`（`http://localhost:11434`）。
+- キャラクターの既定値：`chibi.js` の `BAWAAN` と `PILIHAN`。ユーザーの変更は `localStorage`（`gaya`）に保存されます。
+- 音声設定（`vol`、`pit`、`spd`、`svoice`）と表示モードも `localStorage` に保存されます。
+
+## トラブルシューティング
+
+- **「STT lokal belum jalan, pakai pendengaran Edge」** — ポート 8766 で llama-server が見つからない、またはモデルファイルが不足しています。`stt/llama/llama-server.exe` と `stt/model/` を確認してください。
+- **「Supertonic gagal ... pakai suara Edge」** — `supertonic/onnx/` にモデルがない、または GPU メモリ不足です。自動的にブラウザの音声にフォールバックします。
+- **「Penglihatan gagal / pengenalan macet」** — GPU のメモリ不足です。視覚 Worker は自動で再起動します。他の GPU 負荷の高いアプリを閉じてください。
+- **本格的な応答がない** — Ollama が起動していないかモデルがありません。ステータス行を確認してください。簡易的なルールベース応答にフォールバックします。
+- **初回起動時にインターネットがない** — Human.js のモデルと ONNX Runtime は jsDelivr から読み込まれるため、視覚と音声の読み込みに失敗します。
+
+## クレジットとライセンス
+
+- [Human](https://github.com/vladmandic/human) — MIT ライセンス。
+- [Supertonic](https://github.com/supertone-inc/supertonic) — BigScience Open RAIL-M ライセンスで同梱（`supertonic/LICENSE` を参照）。モデルの重みはこのリポジトリに含まれません。
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) — MIT ライセンス。Qwen3-ASR のモデル重みは各自のライセンスに従います。
+- [ONNX Runtime Web](https://onnxruntime.ai) と [Poppins](https://fonts.google.com/specimen/Poppins) は CDN から読み込まれます。
