@@ -6,6 +6,14 @@ Ringly は、ブラウザの中で暮らすローカルなバーチャルコン�
 
 ほぼすべてが自分のマシン上で動作します。CDN から取得するのはビジョンモデルとランタイムライブラリのみで、クラウドのチャット先には API キーを設定したときだけ接続します。アプリの UI とソースコードのコメントはインドネシア語で書かれています。
 
+![ブラウザで動作する Ringly](docs/screenshot.png)
+
+## クイックスタート
+
+1. Windows で **`Mulai.bat`** をダブルクリックします。モデルが不足している場合は自動ダウンロード（約 3 GB）を提案します。
+2. **Bangunkan**（「起こして」）をクリックし、話す・入力する・キャラクターに触れて操作します。
+3. 任意：**Pengaturan → Otak** で API キーを追加するか、ローカルの Ollama を実行します。
+
 ## 機能
 
 - **視覚 (Vision)** — [Human](https://github.com/vladmandic/human) を Web Worker 内で実行し、顔メッシュ、虹彩、感情、年齢・性別推定、姿勢推定、手のランドマークとジェスチャー認識（サムズアップ、ピース、開いた手のひら）、物体検出を行います。
@@ -21,7 +29,8 @@ Ringly は、ブラウザの中で暮らすローカルなバーチャルコン�
 ## アーキテクチャ
 
 ```
-Mulai.bat -> server.ps1 (HttpListener :8765)
+Mulai.bat -> Setup.ps1 -Check（不足時はモデルのダウンロードを提案）
+          -> server.ps1 (HttpListener :8765)
               |- index.html、JS モジュール、/supertonic/* を配信
               |- llama-server.exe :8766 を起動（Qwen3-ASR 1.7B、CUDA、CORS は :8765 に限定）
               \- /stat -> CPU/RAM/VRAM/GPU のメトリクス（別 runspace、モニターパネル表示中のみ収集）
@@ -40,7 +49,8 @@ Mulai.bat -> server.ps1 (HttpListener :8765)
 
 | ファイル | 役割 |
 |---|---|
-| `Mulai.bat` | ランチャー — `server.ps1 -Buka` を実行 |
+| `Mulai.bat` | ランチャー — `Setup.ps1 -Check` でモデルを確認し、`server.ps1 -Buka` を実行 |
+| `Setup.ps1` | llama-server、Qwen3-ASR、Supertonic のモデルをダウンロード。`-Check`・`-Rencana`・`-Cpu`・`-Force` に対応 |
 | `server.ps1` | `localhost:8765` のローカル静的サーバー、llama-server の起動・停止、`/stat` メトリクス |
 | `index.html` | メインアプリ：状態管理、TTS パイプライン、STT、頭脳の制御、視覚ループ、タッチ処理、ムード、UI |
 | `otak.js` | クラウド頭脳クライアント (BYOK)：Anthropic / Gemini / OpenAI 互換のストリーミング、返答と表情タグの解析 |
@@ -62,7 +72,17 @@ Mulai.bat -> server.ps1 (HttpListener :8765)
 
 ## セットアップ
 
-モデルの大容量ファイルは GitHub のサイズ制限を超えるため git から除外されています。以下のフォルダを作成し、図のようにファイルを配置してください。
+モデルの大容量ファイルは GitHub のサイズ制限を超えるため git から除外されています。
+
+**自動（推奨）：**
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File Setup.ps1
+```
+
+`Setup.ps1` は llama.cpp の公式 Windows CUDA ビルド、Qwen3-ASR 1.7B Q8_0 の GGUF、Supertonic の ONNX モデルを正しいフォルダへダウンロードします。スイッチ：`-Check` は確認のみ、`-Rencana` はダウンロードせず計画を表示、`-Cpu` は CPU 版 llama.cpp を選択、`-Force` は全て再ダウンロード。
+
+**手動：** 以下のフォルダを作成し、図のようにファイルを配置してください。
 
 ```text
 stt/
@@ -152,6 +172,14 @@ PowerShell ウィンドウを閉じると、llama-server を含むすべての�
 - **本格的な応答がない** — API キーも動作中の Ollama モデルもありません。**Masukan** タブの頭脳表示を確認してください。
 - **インポートに失敗する** — このアプリのメモリエクスポート（`jenis: "ringly-memori"`）かつ空でない JSON である必要があります。
 - **初回起動時にインターネットがない** — Human.js のモデルと ONNX Runtime は jsDelivr から読み込まれるため、視覚と音声の読み込みに失敗します。
+
+## 制限事項
+
+- デスクトップ向け：Windows + Edge/Chrome。モバイルレイアウトやモバイル音声認識の動作は保証しません。
+- 大型ローカルモデル：数 GB のダウンロードが必要で、STT・TTS・視覚を同時に動かすと GPU/VRAM を大きく消費します。
+- 記憶はこのマシンのブラウザープロファイルごとに保存され、デバイス間で同期されません。バックアップにはエクスポートを使ってください。
+- クラウド頭脳を使う場合、テキスト（カメラ送信を有効にした場合は画像も）がマシンの外へ送信されます。利用制限付きの API キーを推奨します。
+- Live2D・3D・「Nyata」表示モードはプレースホルダーで、未実装です。
 
 ## クレジットとライセンス
 

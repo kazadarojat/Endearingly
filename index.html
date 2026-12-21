@@ -1134,7 +1134,14 @@ $('try').onclick = () => speak('Hai, aku Ringly. Gimana harimu? Cerita dong, aku
 }
 $('stop').onclick = hentikan;
 $('view').onclick = () => document.body.classList.toggle('besar');
-$('text').onkeydown = e => { if (e.key === 'Enter') { hear(e.target.value); e.target.value = ''; } };
+$('text').onkeydown = e => {
+  if (e.key !== 'Enter') return;
+  const t = e.target.value;
+  if (!t.trim()) return;
+  if (S.talking || S.busy) hentikan(); // mengetik menyela jawaban yang sedang berjalan
+  hear(t);
+  e.target.value = '';
+};
 $('full').onclick = () => document.documentElement.requestFullscreen();
 addEventListener('keydown', e => {
   if (e.key === 'Escape') return hentikan();

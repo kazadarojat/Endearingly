@@ -6,6 +6,14 @@ Ringly is a local virtual companion that lives in your browser. She sees through
 
 Almost everything runs on your own machine. Only the vision models and runtime libraries are fetched from CDNs, and cloud chat providers are contacted only when you configure an API key. The app UI and source comments are written in Indonesian.
 
+![Ringly running in the browser](docs/screenshot.png)
+
+## Quick start
+
+1. On Windows, double-click **`Mulai.bat`**. If models are missing, it offers to download them automatically (~3 GB).
+2. Click **Bangunkan** ("Wake up"), then talk, type, or touch the character.
+3. Optional: add an API key in **Pengaturan → Otak**, or run Ollama locally.
+
 ## Features
 
 - **Vision** — face mesh, iris, emotion, age/gender estimation, body pose, hand landmarks with gesture recognition (thumbs-up, peace, open palm), and object detection via [Human](https://github.com/vladmandic/human) in a Web Worker.
@@ -21,7 +29,8 @@ Almost everything runs on your own machine. Only the vision models and runtime l
 ## Architecture
 
 ```
-Mulai.bat -> server.ps1 (HttpListener :8765)
+Mulai.bat -> Setup.ps1 -Check (offers model download when missing)
+          -> server.ps1 (HttpListener :8765)
               |- serves index.html, JS modules, /supertonic/*
               |- spawns llama-server.exe :8766 (Qwen3-ASR 1.7B, CUDA, CORS limited to :8765)
               \- /stat -> CPU/RAM/VRAM/GPU metrics (separate runspace, only while Monitor panel is open)
@@ -40,7 +49,8 @@ Browser (Edge / Chrome)
 
 | File | Role |
 |---|---|
-| `Mulai.bat` | Launcher — runs `server.ps1 -Buka` |
+| `Mulai.bat` | Launcher — checks models via `Setup.ps1 -Check`, then runs `server.ps1 -Buka` |
+| `Setup.ps1` | Downloads llama-server, Qwen3-ASR, and Supertonic models; supports `-Check`, `-Rencana`, `-Cpu`, `-Force` |
 | `server.ps1` | Local static server on `localhost:8765`, starts/stops llama-server, serves `/stat` metrics |
 | `index.html` | Main app: state, TTS pipeline, STT, brain orchestration, vision loop, touch handling, moods, UI |
 | `otak.js` | Cloud brain client (BYOK): Anthropic / Gemini / OpenAI-compatible streaming, reply and expression-tag parsing |
@@ -62,7 +72,17 @@ Browser (Edge / Chrome)
 
 ## Setup
 
-Large model files are excluded from git because they exceed GitHub size limits. Create the following folders and place the files as shown:
+Large model files are excluded from git because they exceed GitHub size limits.
+
+**Automatic (recommended):**
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File Setup.ps1
+```
+
+`Setup.ps1` downloads the official llama.cpp Windows CUDA build, the Qwen3-ASR 1.7B Q8_0 GGUF weights, and the Supertonic ONNX models into the right folders. Useful switches: `-Check` only verifies completeness, `-Rencana` prints the download plan without downloading, `-Cpu` picks the CPU-only llama.cpp build, `-Force` redownloads everything.
+
+**Manual:** create the following folders and place the files as shown:
 
 ```text
 stt/
@@ -152,6 +172,14 @@ The side panel has two tabs: **Masukan** (input) and **Pengaturan** (settings).
 - **No full replies** — neither an API key nor a working Ollama model is available. Check the brain line in the **Masukan** tab.
 - **Import failed** — the file must be a JSON memory export from this app (`jenis: "ringly-memori"`) and not empty.
 - **No internet on first run** — Human.js models and ONNX Runtime are loaded from jsDelivr, so vision and TTS loading will fail.
+
+## Limitations
+
+- Desktop-focused: Windows + Edge/Chrome; no mobile layout or mobile speech recognition support is guaranteed.
+- Large local models: expect several GB of downloads and significant GPU/VRAM use when STT, TTS, and vision run together.
+- Memory is per browser profile on this machine; it is not synced between devices. Export it if you want a backup.
+- A cloud brain means your text (and camera frames, if enabled) leaves the machine. Use a restricted/spend-limited API key.
+- Live2D, 3D, and "Nyata" display modes are placeholders, not implemented.
 
 ## Credits and licenses
 

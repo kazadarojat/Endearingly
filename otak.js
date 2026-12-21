@@ -68,7 +68,20 @@ async function galatHTTP(r) {
     const t = await r.text();
     try { const j = JSON.parse(t); pesan = j.error?.message || j.message || t; } catch { pesan = t; }
   } catch {}
-  throw new Error((pesan || 'HTTP ' + r.status).slice(0, 300));
+  const umum = r.status === 401 || r.status === 403 ? 'API key tidak valid atau tidak diizinkan'
+    : r.status === 402 ? 'saldo atau kuota API habis'
+    : r.status === 429 ? 'kuota habis atau terlalu banyak permintaan, coba lagi sebentar'
+    : r.status === 404 ? 'model atau alamat API tidak ditemukan'
+    : r.status >= 500 ? 'server penyedia sedang bermasalah (HTTP ' + r.status + ')' : '';
+  throw new Error((umum ? (pesan ? umum + ' — ' + pesan : umum) : pesan || 'HTTP ' + r.status).slice(0, 300));
+}
+
+// menerjemahkan galat jaringan/waktu habis ke bahasa yang bisa dipahami pengguna
+function galatRamah(e) {
+  if (!e || e.name === 'AbortError') return e;
+  if (e.name === 'TimeoutError') return new Error('penyedia tidak merespons dalam 45 detik, coba lagi');
+  if (e instanceof TypeError) return new Error('tidak bisa menghubungi penyedia. Cek internet, Base URL, atau izin CORS.');
+  return e;
 }
 
 function dataSSE(blok) {
@@ -148,15 +161,17 @@ export async function jawab(c, {riwayat, gambar, suasana, konteks, signal, onTek
   const rapi = rapiRiwayat(riwayat);
   if (!rapi.length) throw new Error('riwayat kosong');
   let mentah = '', dikirim = 0, emosi = null;
-  for await (const potong of panggil(c, sistem(suasana, konteks), rapi, gambar || null, signal)) {
-    mentah += potong;
-    const r = saring(mentah, suasana);
-    if (r.emosi) emosi = r.emosi;
-    if (r.teks.length > dikirim) {
-      onTeks?.(r.teks.slice(dikirim), r.teks, emosi);
-      dikirim = r.teks.length;
+  try {
+    for await (const potong of panggil(c, sistem(suasana, konteks), rapi, gambar || null, signal)) {
+      mentah += potong;
+      const r = saring(mentah, suasana);
+      if (r.emosi) emosi = r.emosi;
+      if (r.teks.length > dikirim) {
+        onTeks?.(r.teks.slice(dikirim), r.teks, emosi);
+        dikirim = r.teks.length;
+      }
     }
-  }
+  } catch (e) { throw galatRamah(e); }
   if (signal?.aborted) { const e = new Error('dibatalkan'); e.name = 'AbortError'; throw e; }
   const r = saring(mentah, suasana);
   const teks = r.teks.trim();
