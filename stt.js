@@ -25,12 +25,13 @@ export function wav(samples) {
   return new Uint8Array(v.buffer);
 }
 
-export async function tulisUcapan(samples) {
+export async function tulisUcapan(samples, signal) {
   const bytes = wav(samples);
   let biner = '';
   for (let i = 0; i < bytes.length; i += 32768) biner += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  const sinyal = signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000);
   const r = await fetch(URL_STT + '/v1/chat/completions', {
-    method: 'POST', headers: {'Content-Type': 'application/json'}, signal: AbortSignal.timeout(30000),
+    method: 'POST', headers: {'Content-Type': 'application/json'}, signal: sinyal,
     body: JSON.stringify({temperature: 0, max_tokens: 256, messages: [{role: 'user', content: [
       {type: 'input_audio', input_audio: {data: btoa(biner), format: 'wav'}}]}]})});
   if (!r.ok) throw new Error('STT ' + r.status);

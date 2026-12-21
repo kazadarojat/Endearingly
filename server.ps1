@@ -64,7 +64,16 @@ while ($listener.IsListening) {
             }
             $ctx.Response.ContentType = $types[[IO.Path]::GetExtension($file)]
         }
-        if ($path -eq '/stt.js' -or $path -eq '/eyes.js' -or $path -eq '/eyes-worker.js' -or $path -eq '/monitor.js' -or $path -eq '/chibi.js') { $file = Join-Path $PSScriptRoot $path.TrimStart('/'); $ctx.Response.ContentType = 'text/javascript' }
+        if ($path -match '^/[A-Za-z0-9_-]+\.js$') {
+            # modul JS di folder utama (otak.js, ingatan.js, dst.)
+            $file = Join-Path $PSScriptRoot $path.TrimStart('/')
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+                $ctx.Response.StatusCode = 404
+                $ctx.Response.Close()
+                continue
+            }
+            $ctx.Response.ContentType = 'text/javascript'
+        }
         $ctx.Response.Headers.Add('Cache-Control','no-store')
         $stream = [IO.File]::OpenRead($file)
         try {

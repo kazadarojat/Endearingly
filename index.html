@@ -23,16 +23,22 @@
   #monitor{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12px;color:var(--redup)}
   #monitor b{font-weight:400;color:var(--teks);text-align:right;font-variant-numeric:tabular-nums}
   #monitor b.penuh{color:var(--aksen)}
-  #panelmon{margin-top:auto}
-  #panelmon+details{margin-top:0}
+  #tab{display:flex;gap:4px;flex:none}
+  #tab button{flex:1;margin:0;padding:6px 0;font-size:12px;text-align:center;border-radius:8px;border:1px solid transparent;color:var(--redup)}
+  #tab button.aktif{border-color:var(--aksen);color:var(--teks)}
+  #side>section{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+  #side>section[hidden]{display:none}
   #mode{display:flex;gap:4px;flex:none}
   #mode button{flex:1;width:auto;margin:0;padding:6px 0;font-size:12px;border-radius:8px;border:1px solid transparent;background:none;color:var(--redup)}
   #mode button.aktif{border-color:var(--aksen);color:var(--teks)}
   #mode button:disabled{opacity:.35;cursor:default}
-  #panelgaya{margin-top:auto}
-  #panelgaya~#panelekspresi,#panelgaya~#panelmon{margin-top:0}
   #ekspresi{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
   #ekspresi button{width:auto;margin:0;padding:5px 0;font-size:11px;border-radius:8px}
+  #otakstatus.gagal,#memostatus.gagal{color:var(--aksen)}
+  #panelotak input[type=checkbox]{width:auto;justify-self:start}
+  #panelotak label{grid-template-columns:70px 1fr}
+  #panelotak input:not([type=checkbox]),#panelotak select{border:1px solid var(--garis);border-radius:8px;padding:6px 8px}
+  #panelotak label input:not([type=checkbox]){grid-column:2;min-width:0}
   #gaya input[type=color]{width:48px;height:26px;padding:0;border:0;background:none;cursor:pointer}
   #gaya button{margin-top:8px}
   #view{cursor:zoom-in;flex:none;width:100%;height:auto;background:#0b0b0d;border-radius:12px}
@@ -48,59 +54,105 @@
   button:hover,button:focus-visible,summary:hover{color:var(--aksen)}
   input:focus-visible,select:focus-visible{border-color:var(--aksen)}
   select option{background:#111}
+  #full{margin-top:auto}
   #start{border:1px solid var(--aksen);border-radius:99px;text-align:center}
-  details{margin-top:auto;flex:none}
+  details{flex:none}
+  #panelmon{margin-top:auto}
   summary{cursor:pointer;color:var(--redup);list-style:none}
   details>*:not(summary){margin-top:12px}
   details button{display:block;width:100%}
   label{display:grid;grid-template-columns:64px 1fr 30px;align-items:center;gap:8px;color:var(--redup)}
   label select{grid-column:2/4}
   input[type=range]{appearance:none;width:100%;min-width:0;height:2px;padding:0;border:0;background:var(--garis);cursor:pointer}
-  input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:var(--aksen)}</style>
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:var(--aksen)}
+  #stop{border:1px solid var(--aksen);border-radius:8px;text-align:center}
+  #otakperingatan{color:var(--aksen)}
+  #memofakta{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--teks)}
+  #memofakta:empty{display:none}
+  #memofakta div{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--garis)}
+  #memofakta span{overflow-wrap:anywhere}
+  #memofakta button{flex:none;width:auto;margin:0;padding:2px 6px;color:var(--redup)}
+  #panelmemo label{grid-template-columns:56px 1fr}
+  #panelmemo label input{grid-column:2;min-width:0;border:1px solid var(--garis);border-radius:8px;padding:6px 8px}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <video id="v" playsinline muted></video>
 <aside id="side">
-  <canvas id="view" width="320" height="240"></canvas>
-  <p id="seen">Kamera belum aktif</p>
-  <div id="rinci"></div>
-  <div id="level"></div>
-  <p id="micstate">Mikrofon belum aktif</p>
-  <p id="heard"></p>
-  <div id="transkrip" aria-label="Transkrip"></div>
-  <p id="log"></p>
-  <nav id="mode" aria-label="Mode tampilan">
-    <button data-mode="chibi">Chibi</button>
-    <button data-mode="kaomoji">Kaomoji</button>
-    <button disabled title="Belum dibuat">Live2D</button>
-    <button disabled title="Belum dibuat">3D</button>
-    <button disabled title="Belum dibuat">Nyata</button>
+  <nav id="tab" aria-label="Bagian">
+    <button data-tab="masukan" class="aktif">Masukan</button>
+    <button data-tab="setelan">Pengaturan</button>
   </nav>
-  <button id="start">Bangunkan</button>
-  <input id="text" placeholder="Ketik pesan" aria-label="Ketik pesan">
   <p id="status"></p>
-  <details id="panelgaya">
-    <summary>Tampilan Chibi</summary>
-    <div id="gaya"></div>
-  </details>
-  <details id="panelekspresi">
-    <summary>Coba ekspresi</summary>
-    <div id="ekspresi"></div>
-  </details>
-  <details id="panelmon">
-    <summary>Monitor</summary>
-    <div id="monitor"></div>
-  </details>
-  <details>
-    <summary>Pengaturan</summary>
-    <label>Suara <select id="svoice"><option>F1</option><option>F2</option><option>F3</option><option>F4</option><option>F5</option></select></label>
-    <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05"></label>
-    <label>Nada <input id="pit" type="range" min="0.8" max="1.4" step="0.02"> <span id="pitv"></span></label>
-    <label>Tempo <input id="spd" type="range" min="0.7" max="1.4" step="0.02"> <span id="spdv"></span></label>
-    <button id="try">Tes suara</button>
+  <section id="tab-masukan">
+    <canvas id="view" width="320" height="240"></canvas>
+    <p id="seen">Kamera belum aktif</p>
+    <div id="rinci"></div>
+    <div id="level"></div>
+    <p id="micstate">Mikrofon belum aktif</p>
+    <p id="otakaktif"></p>
+    <p id="heard"></p>
+    <div id="transkrip" aria-label="Transkrip"></div>
+    <p id="log"></p>
+    <button id="start">Bangunkan</button>
+    <input id="text" placeholder="Ketik pesan" aria-label="Ketik pesan">
+    <button id="stop" hidden>Hentikan (Esc)</button>
+    <details id="panelmon">
+      <summary>Monitor</summary>
+      <div id="monitor"></div>
+    </details>
+  </section>
+  <section id="tab-setelan" hidden>
+    <nav id="mode" aria-label="Mode tampilan">
+      <button data-mode="chibi">Chibi</button>
+      <button data-mode="kaomoji">Kaomoji</button>
+      <button disabled title="Belum dibuat">Live2D</button>
+      <button disabled title="Belum dibuat">3D</button>
+      <button disabled title="Belum dibuat">Nyata</button>
+    </nav>
+    <details id="panelgaya">
+      <summary>Tampilan Chibi</summary>
+      <div id="gaya"></div>
+    </details>
+    <details id="panelekspresi">
+      <summary>Coba ekspresi</summary>
+      <div id="ekspresi"></div>
+    </details>
+    <details id="panelotak" open>
+      <summary>Otak (API luar)</summary>
+      <label>Penyedia <select id="otakpenyedia"></select></label>
+      <label>API Key <input id="otakkunci" type="password" autocomplete="off" placeholder="tempel API key di sini"></label>
+      <label>Model <input id="otakmodel" placeholder="bawaan"></label>
+      <label>Base URL <input id="otakalamat" placeholder="bawaan"></label>
+      <label>Kirim kamera <input id="otakgambar" type="checkbox"></label>
+      <p id="otakperingatan" hidden>Gambar kamera akan dikirim ke penyedia API setiap kali Ringly menjawab.</p>
+      <button id="otaktes">Simpan dan tes</button>
+      <button id="otakhapus">Hapus kunci</button>
+      <p id="otakstatus"></p>
+      <p>Kunci hanya disimpan di browser ini dan dikirim langsung ke penyedia yang kamu pilih. Pakai kunci dengan batas pemakaian.</p>
+    </details>
+    <details id="panelmemo" open>
+      <summary>Memori</summary>
+      <p id="memoinfo"></p>
+      <div id="memofakta"></div>
+      <label>Catat <input id="memotambah" placeholder="tambah catatan, tekan Enter"></label>
+      <button id="memoekspor">Ekspor memori</button>
+      <button id="memoimpor">Impor memori</button>
+      <input id="memofile" type="file" accept=".json,application/json" hidden>
+      <button id="memohapus">Lupakan semua</button>
+      <p id="memostatus"></p>
+      <p>Riwayat obrolan dan catatan tersimpan di browser ini. File ekspor memuat keduanya, simpan baik-baik.</p>
+    </details>
+    <details open>
+      <summary>Pengaturan suara</summary>
+      <label>Suara <select id="svoice"><option>F1</option><option>F2</option><option>F3</option><option>F4</option><option>F5</option></select></label>
+      <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05"></label>
+      <label>Nada <input id="pit" type="range" min="0.8" max="1.4" step="0.02"> <span id="pitv"></span></label>
+      <label>Tempo <input id="spd" type="range" min="0.7" max="1.4" step="0.02"> <span id="spdv"></span></label>
+      <button id="try">Tes suara</button>
+    </details>
     <button id="full">Layar penuh (H: sembunyikan sisi)</button>
-  </details>
+  </section>
 </aside><script>
 const $ = id => document.getElementById(id);
 const video = $('v'), cv = $('c'), g = cv.getContext('2d');
@@ -130,26 +182,133 @@ const M = {wajah:0, kamera:0, deteksi:0, deteksiMs:null, sttMs:null, suaraMs:nul
 /* ---------- suara Supertonic (lokal) ---------- */
 let supertonic = null;
 const loadSupertonic = () => supertonic ||= import('/supertonic/tts.js').then(async m => { await m.load(); return m; }).catch(e => { supertonic = null; throw e; });
-async function speakLocal(text, emo, mine){
-  const m = await loadSupertonic();
-  const tag = emo === 'ketawa' ? '<laugh> ' : emo === 'sedih' ? '<sigh> ' : '';
-  const parts = (text.match(/[^.!?]+[.!?]*/g) || []).map(s => s.trim()).filter(Boolean);
-  const make = i => m.synth((i ? '' : tag) + parts[i], $('svoice').value, +$('spd').value, +$('pit').value);
-  // kalimat berikutnya dibuat selagi kalimat sekarang diputar, supaya cepat mulai bicara
+const bersihUcap = t => t.replace(/[^\p{Script=Latin}0-9\s.,!?:;'%-]/gu, '').replace(/\s+/g, ' ').trim();
+const tunda = ms => new Promise(r => setTimeout(r, ms));
+// memilah kalimat yang sudah utuh dari teks yang masih mengalir; hasil: [kalimat siap, sisa]
+function potongKalimat(s, akhir){
+  const kalimat = [];
+  let sisa = s;
+  for (;;) {
+    const m = sisa.match(/[.!?…]+(?=\s)|\n+/);
+    if (!m) break;
+    const k = sisa.slice(0, m.index).trim();
+    if (k && bersihUcap(k)) kalimat.push(k);
+    sisa = sisa.slice(m.index + m[0].length);
+  }
+  if (akhir) {
+    const k = sisa.trim();
+    if (k && bersihUcap(k)) kalimat.push(k);
+    sisa = '';
+  }
+  return [kalimat, sisa];
+}
+// antrean kalimat: jawaban yang mengalir mendorong kalimat, pemutar mengambilnya berurutan
+function antreanTeks(){
+  const isi = [];
+  let tunggu = null, ditutup = false;
+  const bangunkan = () => { if (tunggu) { const r = tunggu; tunggu = null; r(); } };
+  return {
+    dorong(kalimat){ isi.push(...kalimat); bangunkan(); },
+    tutup(){ ditutup = true; bangunkan(); },
+    batal(){ isi.length = 0; ditutup = true; bangunkan(); },
+    iterator(){ return {async next(){
+      while (!isi.length) {
+        if (ditutup) return {done: true};
+        await new Promise(r => tunggu = r);
+      }
+      return {done: false, value: isi.shift()};
+    }}; },
+  };
+}
+function iteratorDaftar(daftar){
+  let i = 0;
+  return {async next(){ return i < daftar.length ? {done: false, value: daftar[i++]} : {done: true}; }};
+}
+// nada sedikit mengikuti suasana; perubahan besar membuat suara terdengar robot
+const NADA_SUASANA = {senang:[1.06,1.05], ketawa:[1.08,1.06], sapa:[1.03,1.04], sedih:[.92,.97], peluk:[.93,.98], ngantuk:[.9,.96]};
+
+// memutar kalimat dari iterator dengan Supertonic; kalau gagal, sisa kalimat dilanjutkan suara Edge
+async function ucapkan(iterator, emo, mine){
   const awal = performance.now();
-  let next = make(0);
-  for (let i = 0; i < parts.length; i++) {
-    const {blob, rate} = await next;
+  let m;
+  try { m = await loadSupertonic(); }
+  catch (e) {
     if (mine !== turn) return;
-    if (i + 1 < parts.length) { next = make(i+1); next.catch(() => {}); }
-    S.loading = false;
-    if (!i) {
+    note('Supertonic gagal (' + e.message + '), pakai suara Edge');
+    return ucapkanEdge(iterator, null, emo, mine);
+  }
+  if (mine !== turn) return;
+  const e0 = typeof emo === 'function' ? emo() : emo;
+  const tag = e0 === 'ketawa' ? '<laugh> ' : e0 === 'sedih' ? '<sigh> ' : '';
+  const make = (teks, pertama) => m.synth((pertama ? tag : '') + bersihUcap(teks), $('svoice').value, +$('spd').value, +$('pit').value);
+  const x0 = await iterator.next();
+  if (x0.done || mine !== turn) return;
+  let kini = {teks: x0.value, janji: make(x0.value, true)}, pertama = true;
+  while (kini) {
+    let hasil;
+    try { hasil = await kini.janji; }
+    catch (e) {
+      if (mine !== turn) return;
+      note('Supertonic gagal (' + e.message + '), pakai suara Edge');
+      return ucapkanEdge(iterator, kini.teks, emo, mine);
+    }
+    if (mine !== turn) return;
+    if (pertama) {
+      pertama = false;
+      S.loading = false;
       M.suaraMs = performance.now() - awal;
-      // respons: dari ucapanmu selesai sampai Ringly mulai bersuara
       if (M.mulaiRespon) { M.responMs = performance.now() - M.mulaiRespon; M.mulaiRespon = 0; }
     }
-    await playBlob(blob, rate);
+    // kalimat berikutnya dibuat selagi kalimat ini diputar, supaya cepat mulai bicara
+    let teksLanjut = null;
+    const lanjut = iterator.next().then(x => {
+      if (x.done) return null;
+      teksLanjut = x.value;
+      return make(x.value, false);
+    });
+    lanjut.catch(() => {});
+    await playBlob(hasil.blob, hasil.rate);
     if (mine !== turn) return;
+    let blobLanjut = null;
+    try { blobLanjut = await lanjut; }
+    catch (e) {
+      if (mine !== turn) return;
+      note('Supertonic gagal (' + e.message + '), pakai suara Edge');
+      return ucapkanEdge(iterator, teksLanjut, emo, mine);
+    }
+    kini = blobLanjut ? {teks: teksLanjut, janji: Promise.resolve(blobLanjut)} : null;
+  }
+}
+
+async function ucapkanEdge(iterator, teksAwal, emo, mine){
+  S.loading = false;
+  await voicesReady();
+  if (mine !== turn) return;
+  const voice = bestVoice();
+  const [rate, pitch] = NADA_SUASANA[typeof emo === 'function' ? emo() : emo] || [.98, 1];
+  // ucapkan per kalimat, dengan jeda pendek seperti orang mengambil napas
+  const ucap = async teks => {
+    const bersih = bersihUcap(teks);
+    if (!bersih || mine !== turn) return;
+    await new Promise(resolve => {
+      const u = new SpeechSynthesisUtterance(bersih);
+      u.voice = voice;
+      u.lang = 'id-ID';
+      u.rate = rate * $('spd').value;
+      u.pitch = (voice && /natural|google/i.test(voice.name) ? pitch : 1.25) * $('pit').value;
+      u.volume = +$('vol').value;
+      const done = () => { clearTimeout(guard); resolve(); };
+      const guard = setTimeout(done, 3000 + bersih.length * 120); // kalau onend tidak terpanggil
+      u.onend = u.onerror = done;
+      speechSynthesis.speak(u);
+    });
+    await tunda(220);
+  };
+  if (teksAwal) await ucap(teksAwal);
+  while (mine === turn) {
+    const x = await iterator.next();
+    if (x.done) break;
+    await ucap(x.value);
   }
 }
 
@@ -184,52 +343,29 @@ async function playBlob(blob, rate){
 }
 
 let turn = 0;
-async function speak(text, suasana){
-  say('Ringly: ' + text);
-  const emo = suasana || feel(text), mine = ++turn;
+function mulaiBicara(emo){
   if (emo) setEmo(emo, 8000);
   S.talking = true;
   try { S.rec && S.rec.abort(); } catch {}
   speechSynthesis.cancel();
   stopAudio();
-  const clean = text.replace(/[^\p{Script=Latin}0-9\s.,!?:;'%-]/gu, '').trim();
-  const finish = () => { if (emo) setEmo(emo, 4000); S.talking = false; listen(); };
   S.loading = false;
-  {
-    try {
-      S.loading = true;
-      await speakLocal(clean, emo, mine);
-      if (mine === turn) { S.loading = false; finish(); }
-      return;
-    } catch (e) {
-      if (mine !== turn) return;
-      S.loading = false;
-      note('Supertonic gagal (' + e.message + '), pakai suara Edge');
-    }
-  }
-  await voicesReady();
-  const voice = bestVoice();
-  // nada sedikit mengikuti suasana; perubahan besar membuat suara terdengar robot
-  const [rate, pitch] = {senang:[1.06,1.05], ketawa:[1.08,1.06], sapa:[1.03,1.04], sedih:[.92,.97], peluk:[.93,.98], ngantuk:[.9,.96]}[emo] || [.98,1];
-  // ucapkan per kalimat, dengan jeda pendek seperti orang mengambil napas
-  for (const part of clean.match(/[^.!?]+[.!?]*/g) || []) {
-    if (mine !== turn) return;
-    if (!part.trim()) continue;
-    await new Promise(resolve => {
-      const u = new SpeechSynthesisUtterance(part.trim());
-      u.voice = voice;
-      u.lang = 'id-ID';
-      u.rate = rate * $('spd').value;
-      u.pitch = (voice && /natural|google/i.test(voice.name) ? pitch : 1.25) * $('pit').value;
-      u.volume = +$('vol').value;
-      const done = () => { clearTimeout(guard); resolve(); };
-      const guard = setTimeout(done, 3000 + part.length * 120); // kalau onend tidak terpanggil
-      u.onend = u.onerror = done;
-      speechSynthesis.speak(u);
-    });
-    await new Promise(r => setTimeout(r, 220));
-  }
-  if (mine === turn) finish();
+}
+function selesaiBicara(emo, mine){
+  if (mine !== turn) return;
+  if (emo) setEmo(emo, 4000);
+  S.talking = false;
+  S.loading = false;
+  listen();
+}
+async function speak(text, suasana){
+  say('Ringly: ' + text);
+  const emo = suasana || feel(text), mine = ++turn;
+  mulaiBicara(emo);
+  S.loading = true;
+  try { await ucapkan(iteratorDaftar(potongKalimat(text, true)[0]), emo, mine); }
+  catch (e) { if (mine === turn) note('Suara gagal: ' + e.message); }
+  selesaiBicara(emo, mine);
 }
 
 function listen(){
@@ -267,10 +403,11 @@ async function startHearing(){
   listen();
 }
 async function hearLocal(m){
-  let jeda = 0, ucapan = 0, sementara = false, terakhir = 0;
+  let jeda = 0, ucapan = 0, sementara = null, terakhir = 0;
   const potong = m.pemotong(async samples => {
     S.transcribing = true;
     ucapan++; // hasil sementara yang datang terlambat diabaikan
+    sementara?.abort(); sementara = null; // lepaskan slot STT untuk ucapan yang sudah utuh
     const mulai = performance.now();
     try {
       const text = await m.tulisUcapan(samples);
@@ -285,20 +422,22 @@ async function hearLocal(m){
     const rms = Math.sqrt(data.reduce((a, v) => a + v*v, 0) / data.length);
     $('level').style.width = Math.min(100, rms*600) + '%';
     // jangan mendengarkan suaranya sendiri, termasuk gema sesaat sesudahnya
-    if (S.talking || S.busy || S.transcribing) { jeda = Date.now() + 500; potong.ulang(); }
+    if (S.talking || S.busy || S.transcribing) { jeda = Date.now() + 500; potong.ulang(); sementara?.abort(); sementara = null; }
     if (Date.now() >= jeda) potong.masuk(data);
     S.listening = true;
     S.capturing = potong.menangkap;
     // selagi kamu masih bicara, tuliskan potongan yang sudah ada kira-kira tiap detik
-    if (S.capturing && !sementara && Date.now() - terakhir > 900) {
+    if (S.capturing && !sementara && !S.transcribing && Date.now() - terakhir > 900) {
       const id = ucapan, bagian = potong.sejauhIni();
       if (bagian.length < 16000 * 0.8) return;
-      sementara = true; terakhir = Date.now();
-      m.tulisUcapan(bagian)
+      terakhir = Date.now();
+      const ctl = sementara = new AbortController();
+      m.tulisUcapan(bagian, ctl.signal)
         .then(t => { if (id === ucapan && t) $('heard').textContent = t + ' …'; })
         .catch(() => {})
-        .finally(() => { sementara = false; });
-    }  });
+        .finally(() => { if (sementara === ctl) sementara = null; });
+    }
+  });
 }
 
 // riwayat persis seperti yang ditangkap Ringly, yang terbaru di bawah
@@ -315,6 +454,7 @@ function catat(text, info){
 
 /* ---------- pantau ---------- */
 function micState(){
+  $('stop').hidden = !(S.talking || S.busy);
   $('micstate').textContent = !S.awake ? 'Mikrofon belum aktif'
     : S.talking ? 'Jeda: Ringly sedang bicara'
     : S.busy ? 'Jeda: Ringly sedang berpikir'
@@ -356,23 +496,129 @@ function simpleReply(t){
 async function findModel(){
   try {
     const r = await fetch('http://localhost:11434/api/tags', {signal: AbortSignal.timeout(1500)});
-    S.model = (await r.json()).models[0]?.name || null;
+    const models = (await r.json()).models || [];
+    // lewati model embedding (tidak bisa diajak mengobrol)
+    S.model = (models.find(m => !/embed|nomic|bge|e5|minilm/i.test(m.name)) || models[0])?.name || null;
   } catch { S.model = null; }
   return S.model;
 }
 
-async function reply(t){
-  if (!S.model) return simpleReply(t);
-  S.history.push({role:'user', content:t});
+// ---- riwayat obrolan (disimpan ke memori) ----
+let ingatan = null;
+const catatRiwayat = (role, isi) => {
+  S.history.push({role, content: isi});
   S.history = S.history.slice(-12);
+  ingatan?.catatPesan(role, isi);
+};
+
+// ---- otak API luar (BYOK) ----
+let otak = null, cfg = null, penghenti = null;
+const suasanaOtak = () => Object.keys(MOODS).filter(k => !['kedip', 'tidur', 'jaga'].includes(k));
+function bingkai(){
+  if (video.readyState < 2 || !S.stream) return null;
+  const s = 512 / Math.max(video.videoWidth, video.videoHeight), c = document.createElement('canvas');
+  c.width = Math.round(video.videoWidth * s); c.height = Math.round(video.videoHeight * s);
+  c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .7).split(',')[1];
+}
+function konteksOtak(){
+  const jam = new Date().toLocaleString('id-ID', {weekday:'long', hour:'2-digit', minute:'2-digit'});
+  const lihat = S.sight && Date.now() - S.lastSeen < 4000 ? 'Data kameramu: ' + mata.kalimat(S.sight).replace(/ · /g, ', ') + '.' : 'Kamera sedang tidak melihat siapa pun.';
+  const ingat = ingatan?.konteks();
+  return `Sekarang ${jam}. ${lihat}` + (ingat ? ' ' + ingat : '');
+}
+const sinyalGabung = (a, b) => b ? AbortSignal.any([a, b]) : a;
+// menghentikan jawaban yang sedang mengalir atau diucapkan (tombol Hentikan / Esc)
+function hentikan(){
+  if (!S.talking && !S.busy) return;
+  penghenti?.abort();
+  penghenti = null;
+  turn++;
+  S.busy = false;
+  S.talking = false;
+  S.loading = false;
+  S.emoUntil = 0;
+  speechSynthesis.cancel();
+  stopAudio();
+  M.mulaiRespon = 0;
+  note('Dihentikan.');
+  micState();
+  listen();
+}
+
+// jawaban mengalir dari otak API: kalimat langsung masuk antrean begitu utuh
+async function alirkanJawaban(emoAwal){
+  const ctl = new AbortController(), mine = ++turn;
+  penghenti = ctl;
+  mulaiBicara(null);
+  S.loading = true;
+  const antrean = antreanTeks();
+  let emo = emoAwal || null, sisa = '';
+  const putar = ucapkan(antrean.iterator(), () => emo, mine).catch(e => {
+    if (mine === turn) note('Suara gagal: ' + e.message);
+  });
   try {
-    const r = await fetch('http://localhost:11434/api/chat', {method:'POST', signal: AbortSignal.timeout(90000), body: JSON.stringify({
+    const j = await otak.jawab(cfg, {
+      riwayat: S.history,
+      gambar: cfg.gambar ? bingkai() : null,
+      suasana: suasanaOtak(),
+      konteks: konteksOtak(),
+      signal: ctl.signal,
+      onTeks: (delta, total, e) => {
+        if (e && e !== emo) { emo = e; setEmo(emo, 8000); }
+        say('Ringly: ' + total);
+        if (!delta) return;
+        const [kalimat, tenda] = potongKalimat(sisa + delta, false);
+        sisa = tenda;
+        if (kalimat.length) antrean.dorong(kalimat);
+      },
+    });
+    if (mine !== turn) { antrean.batal(); return; }
+    const [ekor] = potongKalimat(sisa, true);
+    if (ekor.length) antrean.dorong(ekor);
+    antrean.tutup();
+    emo = j.emosi || emo;
+    if (emo) setEmo(emo, 8000);
+    const baru = j.ingat.filter(f => ingatan && ingatan.tambahFakta(f));
+    if (baru.length) { tampilMemori(); memoStatus(baru.length + ' catatan baru diingat.'); }
+    catatRiwayat('assistant', j.teks);
+    S.busy = false;
+    if (penghenti === ctl) penghenti = null;
+    await putar;
+    selesaiBicara(emo, mine);
+  } catch (e) {
+    antrean.batal();
+    if (penghenti === ctl) penghenti = null;
+    if (ctl.signal.aborted || e?.name === 'AbortError') return;
+    if (mine === turn) {
+      S.talking = false;
+      S.loading = false;
+      stopAudio();
+      speechSynthesis.cancel();
+    }
+    throw e;
+  }
+}
+
+// Ollama lokal (cadangan kalau kunci API belum diatur)
+function promptLokal(){
+  const ingat = ingatan?.konteks();
+  return 'Namamu Ringly, gadis usia 20-an yang ceria, hangat, dan sedikit jahil. Sebut dirimu aku. Jawab dalam bahasa Indonesia santai, maksimal dua kalimat, tanpa emoji. Kamu program komputer, jangan mengaku manusia.' + (ingat ? ' ' + ingat : '');
+}
+async function jawabLokal(t){
+  if (!S.model) return simpleReply(t);
+  const ctl = penghenti = new AbortController();
+  try {
+    const r = await fetch('http://localhost:11434/api/chat', {method:'POST', signal: sinyalGabung(AbortSignal.timeout(90000), ctl.signal), body: JSON.stringify({
       model: S.model, stream:false,
-      messages:[{role:'system', content:'Namamu Ringly, gadis usia 20-an yang ceria, hangat, dan sedikit jahil. Sebut dirimu aku. Jawab dalam bahasa Indonesia santai, maksimal dua kalimat, tanpa emoji. Kamu program komputer, jangan mengaku manusia.'}, ...S.history]})});
-    const answer = (await r.json()).message.content.trim();
-    S.history.push({role:'assistant', content:answer});
-    return answer;
-  } catch { return simpleReply(t); }
+      messages:[{role:'system', content: promptLokal()}, ...S.history]})});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const answer = (await r.json()).message?.content?.trim();
+    if (answer) return answer;
+  } catch (e) {
+    if (ctl.signal.aborted) { const err = new Error('dibatalkan'); err.name = 'AbortError'; throw err; }
+  } finally { if (penghenti === ctl) penghenti = null; }
+  return simpleReply(t);
 }
 
 async function hear(t){
@@ -381,11 +627,28 @@ async function hear(t){
   say('Kamu: ' + t);
   S.lastHeard = Date.now();
   const emo = feel(t);
-  if (emo) setEmo(emo, 2500);
-  const answer = await reply(t);
-  if (emo) await new Promise(r => setTimeout(r, 900)); // beri waktu ekspresinya terlihat
-  S.busy = false;
-  speak(answer);
+  if (emo) setEmo(emo, 2500); // beri waktu ekspresinya terlihat
+  catatRiwayat('user', t);
+  if (cfg && otak?.siap(cfg)) {
+    try { await alirkanJawaban(emo); return; }
+    catch (e) {
+      if (e?.name === 'AbortError') return;
+      S.busy = false; S.talking = false; S.loading = false;
+      note('Otak API gagal (' + e.message + '), pakai jawaban sederhana');
+    }
+  }
+  S.busy = true;
+  try {
+    const answer = await jawabLokal(t);
+    catatRiwayat('assistant', answer);
+    if (emo && S.busy) await tunda(900);
+    if (!S.busy) return;
+    S.busy = false;
+    speak(answer);
+  } catch (e) {
+    S.busy = false;
+    if (e?.name !== 'AbortError') note('Gagal menjawab: ' + e.message);
+  }
 }
 
 /* ---------- penglihatan ---------- */
@@ -658,6 +921,127 @@ requestAnimationFrame(draw);
 setInterval(see, 150);
 import('/monitor.js').then(m => m.mulaiMonitor($('monitor'), M, video));
 
+/* ---------- pengaturan otak ---------- */
+import('/otak.js').then(m => {
+  otak = m; cfg = m.muat();
+  const sel = $('otakpenyedia');
+  for (const [k, v] of Object.entries(m.PENYEDIA)) sel.add(new Option(v.nama, k));
+  const status = (s, gagal) => { $('otakstatus').textContent = s; $('otakstatus').className = gagal ? 'gagal' : ''; };
+  const perbaruiPlaceholder = () => {
+    const p = m.PENYEDIA[sel.value], kustom = $('otakalamat').value.trim();
+    $('otakalamat').placeholder = p.alamat;
+    $('otakmodel').placeholder = kustom ? 'wajib diisi untuk Base URL kustom' : p.model;
+  };
+  const perbaruiPeringatan = () => { $('otakperingatan').hidden = !$('otakgambar').checked; };
+  const bacaForm = () => ({penyedia: sel.value, kunci: $('otakkunci').value.trim(), model: $('otakmodel').value.trim(), alamat: $('otakalamat').value.trim(), gambar: $('otakgambar').checked});
+  sel.value = cfg.penyedia; $('otakkunci').value = cfg.kunci; $('otakmodel').value = cfg.model; $('otakalamat').value = cfg.alamat; $('otakgambar').checked = cfg.gambar;
+  perbaruiPlaceholder(); perbaruiPeringatan(); tampilOtakAktif();
+  // ganti penyedia: kosongkan isian khusus penyedia lama supaya tidak terbawa
+  sel.onchange = () => { $('otakmodel').value = ''; $('otakalamat').value = ''; perbaruiPlaceholder(); };
+  $('otakalamat').oninput = perbaruiPlaceholder;
+  $('otakgambar').onchange = perbaruiPeringatan;
+  status(m.siap(cfg) ? 'Otak aktif: ' + m.PENYEDIA[cfg.penyedia].nama : 'Belum ada kunci, jawaban masih sederhana');
+  $('otaktes').onclick = async () => {
+    cfg = bacaForm();
+    m.simpan(cfg);
+    tampilOtakAktif();
+    if (!m.siap(cfg)) return status('Belum ada kunci, jawaban masih sederhana');
+    status('Mencoba...');
+    const t0 = performance.now();
+    try {
+      const j = await m.jawab(cfg, {riwayat: [{role:'user', content:'Halo, sapa aku singkat.'}], gambar: null, suasana: suasanaOtak(), konteks: konteksOtak()});
+      status('Berhasil (' + Math.round(performance.now() - t0) + ' ms): ' + j.teks);
+    } catch (e) { status('Gagal: ' + e.message, true); }
+  };
+  $('otakhapus').onclick = () => {
+    cfg = {...bacaForm(), kunci: ''};
+    m.simpan(cfg);
+    $('otakkunci').value = '';
+    status('Kunci dihapus, jawaban kembali memakai Ollama atau balasan sederhana');
+    tampilOtakAktif();
+  };
+});
+function tampilOtakAktif(){
+  let isi;
+  if (cfg && otak?.siap(cfg)) isi = 'Otak: ' + otak.PENYEDIA[cfg.penyedia].nama.replace(/ \(.*\)/, '') + (cfg.model ? ' · ' + cfg.model : '');
+  else if (S.model) isi = 'Otak: Ollama · ' + S.model;
+  else isi = 'Otak: belum ada (balasan sederhana)';
+  $('otakaktif').textContent = isi;
+}
+
+/* ---------- memori ---------- */
+function tampilMemori(){
+  if (!ingatan) return;
+  const j = ingatan.jumlah();
+  $('memoinfo').textContent = j.fakta + ' catatan · ' + j.pesan + ' pesan tersimpan di browser ini.';
+  const box = $('memofakta');
+  box.textContent = '';
+  ingatan.fakta().forEach((f, i) => {
+    const baris = document.createElement('div'), teks = document.createElement('span'), hapus = document.createElement('button');
+    teks.textContent = f;
+    hapus.textContent = '×';
+    hapus.title = 'Hapus catatan';
+    hapus.onclick = () => { ingatan.hapusFakta(i); tampilMemori(); memoStatus('Catatan dihapus.'); };
+    baris.append(teks, hapus);
+    box.append(baris);
+  });
+}
+const memoStatus = (s, gagal) => { $('memostatus').textContent = s; $('memostatus').className = gagal ? 'gagal' : ''; };
+import('/ingatan.js').then(m => {
+  ingatan = m;
+  ingatan.muat();
+  S.history = ingatan.riwayat();
+  tampilMemori();
+  $('memotambah').onkeydown = e => {
+    if (e.key !== 'Enter') return;
+    const teks = e.target.value;
+    if (!teks.trim()) return;
+    const ditambah = ingatan.tambahFakta(teks);
+    e.target.value = '';
+    tampilMemori();
+    memoStatus(ditambah ? 'Catatan ditambahkan.' : 'Catatan itu sudah ada.', !ditambah);
+  };
+  $('memoekspor').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ingatan.ekspor()], {type: 'application/json'}));
+    a.download = 'ringly-memori-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    memoStatus('Memori diekspor sebagai file JSON.');
+  };
+  $('memoimpor').onclick = () => $('memofile').click();
+  $('memofile').onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const j = ingatan.jumlah();
+    if ((j.fakta || j.pesan) && !confirm('Impor akan mengganti seluruh memori saat ini (' + j.fakta + ' catatan, ' + j.pesan + ' pesan). Lanjutkan?')) return;
+    try {
+      const hasil = ingatan.impor(await file.text());
+      S.history = ingatan.riwayat();
+      tampilMemori();
+      memoStatus('Memori diimpor: ' + hasil.fakta + ' catatan, ' + hasil.pesan + ' pesan.');
+    } catch (err) { memoStatus('Gagal impor: ' + err.message, true); }
+  };
+  $('memohapus').onclick = () => {
+    if (!confirm('Lupakan semua catatan dan riwayat obrolan Ringly? Tindakan ini tidak bisa dibatalkan.')) return;
+    ingatan.bersihkan();
+    S.history = [];
+    tampilMemori();
+    memoStatus('Semua memori dihapus.');
+  };
+});
+
+/* ---------- tab samping ---------- */
+function pilihTab(nama){
+  localStorage.setItem('tab', nama);
+  for (const b of document.querySelectorAll('#tab button')) b.classList.toggle('aktif', b.dataset.tab === nama);
+  $('tab-masukan').hidden = nama !== 'masukan';
+  $('tab-setelan').hidden = nama !== 'setelan';
+}
+for (const b of document.querySelectorAll('#tab button')) b.onclick = () => pilihTab(b.dataset.tab);
+pilihTab(localStorage.getItem('tab') === 'setelan' ? 'setelan' : 'masukan');
+
 /* ---------- sentuhan ---------- */
 // reaksi per bagian: [suasana, kalimat-kalimat]
 const SENTUH = {
@@ -728,6 +1112,7 @@ $('start').onclick = async () => {
   S.lastSeen = Date.now(); // jangan menyapa dua kali saat baru bangun
   speak('Halo, aku Ringly. Aku sudah bangun nih.');
   const brain = await findModel() ? 'otak: ' + S.model : 'otak: balasan sederhana (Ollama belum ada)';
+  tampilOtakAktif();
   note(brain + ', memuat penglihatan...');
   try { await openCamera(); note(brain + ', memuat model penglihatan...'); await loadDetector(); note(brain + ', penglihatan aktif'); }
   catch (e) { note(brain + ', kamera/penglihatan gagal: ' + e.message); }
@@ -746,11 +1131,15 @@ $('try').onclick = () => speak('Hai, aku Ringly. Gimana harimu? Cerita dong, aku
   $('svoice').value = localStorage.getItem('svoice') || awal;
   if (!$('svoice').value) $('svoice').value = awal;
   $('svoice').onchange = e => { localStorage.setItem('svoice', e.target.value); $('try').click(); };
-}localStorage.removeItem('kunci'); localStorage.removeItem('gsuara'); // sisa Gemini
+}
+$('stop').onclick = hentikan;
 $('view').onclick = () => document.body.classList.toggle('besar');
 $('text').onkeydown = e => { if (e.key === 'Enter') { hear(e.target.value); e.target.value = ''; } };
 $('full').onclick = () => document.documentElement.requestFullscreen();
-addEventListener('keydown', e => { if (e.key.toLowerCase() === 'h' && e.target.tagName !== 'INPUT') document.body.classList.toggle('hide'); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') return hentikan();
+  if (e.key.toLowerCase() === 'h' && e.target.tagName !== 'INPUT') document.body.classList.toggle('hide');
+});
 </script>
 </body>
 </html>

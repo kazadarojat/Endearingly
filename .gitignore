@@ -2,3 +2,4 @@
 stt/
 supertonic/onnx/
 *.log
+.qoder/
