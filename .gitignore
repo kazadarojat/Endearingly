@@ -1,0 +1,4 @@
+# Model dan biner besar (diunduh terpisah, melebihi batas GitHub)
+stt/
+supertonic/onnx/
+*.log
