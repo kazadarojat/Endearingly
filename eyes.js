@@ -16,6 +16,7 @@ export async function muat() {
   let pertama = true;
   return {
     async detect(video) {
+      if (!worker) throw new Error('penglihatan sudah dihentikan');
       const gambar = await createImageBitmap(video);
       try {
         const {hasil} = await kirim({gambar}, [gambar], pertama ? 60000 : 8000);
@@ -26,6 +27,11 @@ export async function muat() {
         if (e.message === 'pengenalan macet') { await nyalakan(); pertama = true; }
         throw e;
       }
+    },
+    stop() {
+      try { worker?.terminate(); } catch {}
+      worker = null;
+      tunggu = null;
     },
   };
 }
@@ -56,33 +62,101 @@ export function isyaratTangan(k) {
   return null;
 }
 
-export function rangkum(hasil) {
-  const wajah = [...hasil.face].sort((a, z) => z.box[2] - a.box[2])[0] || null;
-  const emosi = wajah?.emotion?.[0];
+export function rangkum(hasil, opsi = {}) {
+  const wajahSemua = Array.isArray(hasil?.face) ? hasil.face : [];
+  const tubuhSemua = Array.isArray(hasil?.body) ? hasil.body : [];
+  const tanganSemua = Array.isArray(hasil?.hand) ? hasil.hand : [];
+  const bendaSemua = Array.isArray(hasil?.object) ? hasil.object : [];
+  const gesturSemua = Array.isArray(hasil?.gesture) ? hasil.gesture : [];
+  const tubuh = tubuhSemua.filter(b => (b.score ?? 0) > 0.4);
+  const wajah = [...wajahSemua].sort((a, z) => (z.box?.[2] ?? 0) - (a.box?.[2] ?? 0))[0] || null;
+  const jumlahWajah = wajahSemua.length;
+  const orang = Math.max(jumlahWajah, tubuh.length);
+  const banyakOrang = jumlahWajah > 1 || tubuh.length > 1;
+  const mentahCahaya = opsi.cahaya ?? (typeof hasil?.cahaya === 'number' ? hasil.cahaya : hasil?.cahaya?.nilai);
+  const nilaiCahaya = typeof mentahCahaya === 'number' && Number.isFinite(mentahCahaya) ? Math.min(1, Math.max(0, mentahCahaya)) : null;
+  const cahaya = nilaiCahaya === null ? 'tidak diketahui' : nilaiCahaya < 0.12 ? 'gelap' : nilaiCahaya < 0.25 ? 'redup' : 'baik';
+  const emosiMentah = wajah?.emotion?.[0];
+  const labelEmosi = emosiMentah && emosiMentah.score > 0.5 ? EMOSI[emosiMentah.emotion] : null;
+  const bolehEkspresi = !!labelEmosi && !banyakOrang && jumlahWajah === 1 && cahaya !== 'gelap' && cahaya !== 'redup';
+  const ekspresi = bolehEkspresi ? {
+    label: labelEmosi,
+    keyakinan: typeof emosiMentah.score === 'number' && Number.isFinite(emosiMentah.score) ? emosiMentah.score : null,
+    jenis: 'label sensor sementara, bukan fakta perasaan',
+  } : null;
+  const tatapan = (() => {
+    if (!wajah || banyakOrang || jumlahWajah !== 1) return null;
+    const b = wajah.pandang?.bearing;
+    if (typeof b !== 'number' || !Number.isFinite(b)) return null;
+    const derajat = b * 180 / Math.PI;
+    if (Math.abs(derajat) < 12) return 'depan';
+    return derajat < 0 ? 'kiri' : 'kanan';
+  })();
+  const pose = (() => {
+    if (!wajah || banyakOrang || jumlahWajah !== 1) return null;
+    const a = wajah.sudut || {};
+    const nilai = v => typeof v === 'number' && Number.isFinite(v) ? v * 180 / Math.PI : null;
+    const yaw = nilai(a.yaw), pitch = nilai(a.pitch), roll = nilai(a.roll);
+    if (yaw === null && pitch === null && roll === null) return null;
+    if (yaw !== null && Math.abs(yaw) > 15) return yaw < 0 ? 'kepala menoleh kiri' : 'kepala menoleh kanan';
+    if (pitch !== null && Math.abs(pitch) > 12) return pitch > 0 ? 'kepala menunduk' : 'kepala mendongak';
+    if (roll !== null && Math.abs(roll) > 12) return roll < 0 ? 'kepala miring kiri' : 'kepala miring kanan';
+    return 'kepala di tengah';
+  })();
   return {
-    orang: Math.max(hasil.face.length, hasil.body.filter(b => b.score > 0.4).length),
+    orang,
     kotak: wajah?.box || null,
-    emosi: emosi && emosi.score > 0.5 ? EMOSI[emosi.emotion] : null,
-    umur: wajah?.age ? Math.round(wajah.age) : null,
-    tangan: hasil.hand.length,
-    gerak: [...new Set([...hasil.hand.filter(h => h.score >= .5).map(h => isyaratTangan(h.keypoints)),
-      ...hasil.gesture.map(g => GERAK.find(([pola]) => pola.test(g.gesture))?.[1])].filter(Boolean))],
-    benda: [...new Set(hasil.object.map(o => BENDA[o.label]).filter(Boolean))],
+    wajah: {jumlah: jumlahWajah, terlihat: jumlahWajah > 0},
+    wajahTerlihat: jumlahWajah > 0,
+    banyakOrang,
+    ekspresi,
+    kualitas: {cahaya, nilaiCahaya, status: nilaiCahaya === null ? 'tidak diketahui' : 'teramati'},
+    keyakinan: null,
+    tangan: tanganSemua.length,
+    gerak: [...new Set([...tanganSemua.filter(h => (h.score ?? 0) >= .5).map(h => isyaratTangan(h.keypoints)),
+      ...gesturSemua.map(g => GERAK.find(([pola]) => pola.test(g.gesture))?.[1])].filter(Boolean))],
+    benda: [...new Set(bendaSemua.map(o => BENDA[o.label]).filter(Boolean))],
+    tatapan,
+    pose,
+    catatan: 'Label ekspresi adalah prediksi sensor sementara, bukan fakta keadaan batin. Wajah terbesar hanya dipakai untuk arah pandang, bukan identitas.',
   };
 }
 
 export function kalimat(p) {
-  if (!p || (!p.orang && !p.benda.length)) return 'tidak melihat siapa-siapa';
-  return [p.orang ? `${p.orang} orang` : null, p.emosi && `wajah ${p.emosi}`, p.umur && `kira-kira ${p.umur} tahun`,
-    p.tangan && `${p.tangan} tangan`, p.gerak.length && p.gerak.join(', '), p.benda.length && 'benda: ' + p.benda.join(', ')]
-    .filter(Boolean).join(' · ');
+  const benda = Array.isArray(p?.benda) ? p.benda : [];
+  const gerak = Array.isArray(p?.gerak) ? p.gerak : [];
+  if (!p || (!p.orang && !benda.length)) return 'tidak melihat siapa-siapa';
+  const tatapan = p.tatapan && typeof p.tatapan === 'object' ? p.tatapan.arah : p.tatapan;
+  const pose = p.pose && typeof p.pose === 'object' ? p.pose.nama : p.pose;
+  const bagian = [
+    p.orang ? `${p.orang} orang` : null,
+    p.banyakOrang ? 'beberapa orang; ekspresi tidak ditafsirkan' : null,
+    p.wajahTerlihat === false && p.orang > 0 ? 'wajah tidak terlihat' : null,
+    p.kualitas?.cahaya === 'gelap' || p.kualitas?.cahaya === 'redup' ? `pencahayaan ${p.kualitas.cahaya}; ekspresi tidak ditafsirkan` : null,
+    p.ekspresi?.label ? `label ekspresi teramati: ${p.ekspresi.label} (sementara, bukan fakta perasaan)` : null,
+    p.tangan ? `${p.tangan} tangan` : null,
+    gerak.length ? gerak.join(', ') : null,
+    tatapan ? `tatapan ${tatapan}` : null,
+    pose ? `pose ${pose}` : null,
+    benda.length ? 'benda: ' + benda.join(', ') : null,
+  ];
+  return bagian.filter(Boolean).join(' · ');
 }
 
 // semua data mentah dari Human, dalam bentuk teks
 export function rinci(hasil) {
   const persen = v => Math.round((v || 0) * 100) + '%', derajat = v => Math.round((v || 0) * 180 / Math.PI) + '°';
-  const baris = [];
-  hasil.face.forEach((f, i) => {
+  const baris = ['Data mentah sensor; bukan identitas atau fakta keadaan batin.'];
+  const wajah = Array.isArray(hasil?.face) ? hasil.face : [];
+  const tubuh = Array.isArray(hasil?.body) ? hasil.body : [];
+  const tangan = Array.isArray(hasil?.hand) ? hasil.hand : [];
+  const objek = Array.isArray(hasil?.object) ? hasil.object : [];
+  const gestur = Array.isArray(hasil?.gesture) ? hasil.gesture : [];
+  if (hasil?.cahaya !== undefined && hasil?.cahaya !== null) {
+    const c = typeof hasil.cahaya === 'number' ? hasil.cahaya : hasil.cahaya?.nilai;
+    if (typeof c === 'number') baris.push('cahaya ' + persen(c));
+  }
+  wajah.forEach((f, i) => {
     baris.push(`WAJAH ${i + 1} · ${persen(f.score)} · ${Math.round(f.box[2])}×${Math.round(f.box[3])} px`);
     if (f.age) baris.push(`umur ±${Math.round(f.age)} · ${f.gender === 'female' ? 'perempuan' : f.gender === 'male' ? 'laki-laki' : '?'} ${persen(f.genderScore)}`);
     if (f.emotion?.length) baris.push('emosi ' + f.emotion.slice(0, 3).map(e => `${EMOSI[e.emotion]} ${persen(e.score)}`).join(', '));
@@ -91,17 +165,18 @@ export function rinci(hasil) {
     if (f.jarak) baris.push(`jarak ±${Math.round(f.jarak * 100)} cm`);
     baris.push(`titik wajah: ${f.mesh?.length || 0}`);
   });
-  hasil.body.forEach(b => {
-    const n = b.keypoints.filter(p => p.score > 0.3);
-    baris.push(`TUBUH · ${persen(b.score)} · ${n.length}/${b.keypoints.length} titik`);
+  tubuh.forEach(b => {
+    const kp = Array.isArray(b.keypoints) ? b.keypoints : [];
+    const n = kp.filter(p => p.score > 0.3);
+    baris.push(`TUBUH · ${persen(b.score)} · ${n.length}/${kp.length} titik`);
   });
-  hasil.hand.forEach((h, i) => {
+  tangan.forEach((h, i) => {
     baris.push(`TANGAN ${i + 1} · ${persen(h.score)} · ${isyaratTangan(h.keypoints) || 'tanpa isyarat'}`);
     baris.push('jari lurus: ' + (jari(h.keypoints).join(', ') || 'tidak ada'));
   });
-  if (hasil.object.length) baris.push('BENDA · ' + hasil.object.map(o => `${BENDA[o.label] || o.label} ${persen(o.score)}`).join(', '));
-  if (hasil.gesture.length) baris.push('ISYARAT MENTAH · ' + hasil.gesture.map(g => g.gesture).join(', '));
-  if (hasil.ms) baris.push(`waktu deteksi ${Math.round(hasil.ms)} ms`);
+  if (objek.length) baris.push('BENDA · ' + objek.map(o => `${BENDA[o.label] || o.label} ${persen(o.score)}`).join(', '));
+  if (gestur.length) baris.push('ISYARAT MENTAH · ' + gestur.map(g => g.gesture).join(', '));
+  if (hasil?.ms) baris.push(`waktu deteksi ${Math.round(hasil.ms)} ms`);
   return baris.join('\n');
 }
 

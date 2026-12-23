@@ -1,5 +1,27 @@
-param([switch]$Buka)
-$port = 8765
+param([switch]$Buka, [int]$Port = 8765)
+$lokal = $null; $llama = $null; $listener = $null; $pengumpul = $null
+try {
+$python = Get-Command py -ErrorAction SilentlyContinue
+$pythonArgs = '-3 '
+if (-not $python) { $python = Get-Command python -ErrorAction SilentlyContinue; $pythonArgs = '' }
+if (-not $python) {
+    $python = Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python*\python.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+}
+$lokal = $null
+$tokenLokal = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+if ($python) {
+    $lokalInfo = New-Object Diagnostics.ProcessStartInfo
+    $lokalInfo.FileName = if ($python.Source) { $python.Source } else { $python.FullName }
+    $socketLokal = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
+    $socketLokal.Start()
+    $portLokal = $socketLokal.LocalEndpoint.Port
+    $socketLokal.Stop()
+    $lokalInfo.Arguments = $pythonArgs + '"' + (Join-Path $PSScriptRoot 'lokal.py') + '" --port ' + $portLokal
+    $lokalInfo.UseShellExecute = $false
+    $lokalInfo.CreateNoWindow = $true
+    $lokalInfo.EnvironmentVariables['RINGLY_LOCAL_TOKEN'] = $tokenLokal
+    $lokal = [Diagnostics.Process]::Start($lokalInfo)
+} else { Write-Warning 'Pasang Python 3.10+ untuk memori SQLite dan agent lokal.' }
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$port/")
 $listener.Start()
@@ -39,11 +61,52 @@ $pengumpul = [PowerShell]::Create().AddScript({
 }).AddArgument($stat)
 $null = $pengumpul.BeginInvoke()
 $types = @{ '.js'='text/javascript'; '.json'='application/json'; '.onnx'='application/octet-stream' }
-try {
 while ($listener.IsListening) {
     $ctx = $listener.GetContext()
     try {
         $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath)
+        if ($path -eq '/api/local') {
+            $ctx.Response.ContentType = 'application/json; charset=utf-8'
+            $ctx.Response.Headers.Add('Cache-Control', 'no-store')
+            if ($ctx.Request.HttpMethod -ne 'POST' -or $ctx.Request.Headers['Origin'] -ne "http://localhost:$port" -or $ctx.Request.Headers['X-Ringly-Local'] -ne '1') {
+                $ctx.Response.StatusCode = 403
+                $ctx.Response.Close()
+                continue
+            }
+            if ($ctx.Request.ContentLength64 -le 0 -or $ctx.Request.ContentLength64 -gt 64MB -or $ctx.Request.ContentType -notlike 'application/json*') {
+                $ctx.Response.StatusCode = 413
+                $ctx.Response.Close()
+                continue
+            }
+            try {
+                if (-not $lokal -or $lokal.HasExited) { throw 'Backend lokal belum berjalan' }
+                $isi = New-Object byte[] $ctx.Request.ContentLength64
+                $offset = 0
+                while ($offset -lt $isi.Length) {
+                    $n = $ctx.Request.InputStream.Read($isi, $offset, $isi.Length - $offset)
+                    if ($n -eq 0) { throw 'Permintaan terpotong' }
+                    $offset += $n
+                }
+                $req = [Net.HttpWebRequest]::Create("http://127.0.0.1:$portLokal/api/local")
+                $req.Method = 'POST'; $req.ContentType = 'application/json'; $req.Timeout = 7000
+                $req.Headers['X-Ringly-Token'] = $tokenLokal
+                $req.ContentLength = $isi.Length
+                $output = $req.GetRequestStream()
+                try { $output.Write($isi, 0, $isi.Length) } finally { $output.Close() }
+                try { $res = $req.GetResponse() }
+                catch [Net.WebException] { if ($_.Exception.Response) { $res = $_.Exception.Response } else { throw } }
+                try {
+                    $ctx.Response.StatusCode = [int]$res.StatusCode
+                    $res.GetResponseStream().CopyTo($ctx.Response.OutputStream)
+                } finally { $res.Close() }
+            } catch {
+                $ctx.Response.StatusCode = 503
+                $bytes = [Text.Encoding]::UTF8.GetBytes('{"error":"Memori lokal gagal. Pastikan Python tersedia dan data masukan valid."}')
+                $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+            }
+            $ctx.Response.Close()
+            continue
+        }
         if ($path -eq '/stat') {
             $stat.diminta = Get-Date
             $bytes = [Text.Encoding]::UTF8.GetBytes($stat.json)
@@ -83,4 +146,9 @@ while ($listener.IsListening) {
         $ctx.Response.Close()
     } catch { try { $ctx.Response.Abort() } catch { } }
 }
-} finally { if ($llama -and -not $llama.HasExited) { $llama.Kill() } }
+} finally {
+    if ($listener) { $listener.Close() }
+    if ($pengumpul) { $pengumpul.Stop(); $pengumpul.Dispose() }
+    if ($llama -and -not $llama.HasExited) { $llama.Kill() }
+    if ($lokal -and -not $lokal.HasExited) { $lokal.Kill() }
+}

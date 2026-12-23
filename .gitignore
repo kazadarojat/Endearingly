@@ -3,3 +3,6 @@ stt/
 supertonic/onnx/
 *.log
 .qoder/
+data/
+__pycache__/
+*.sqlite3*

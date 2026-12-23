@@ -1,110 +1,87 @@
-// Ingatan Ringly: catatan tentang pengguna dan riwayat obrolan, tersimpan di browser ini.
-// Bisa diekspor ke file JSON dan diimpor kembali.
-const KUNCI = 'ingatan1';
-const VERSI = 1;
-const JENIS = 'ringly-memori';
-const BATAS_FAKTA = 40;
-const BATAS_PESAN = 60;
-const BATAS_RIWAYAT_KONTEKS = 12;
-const BATAS_PANJANG_FAKTA = 200;
+import {boleh} from './kebijakan.js';
 
-let data = kosong();
-function kosong() { return {versi: VERSI, fakta: [], riwayat: []}; }
+let data = null, antrean = Promise.resolve();
+// Operasi tulis menghormati izin menyimpan; operasi baca, hapus, dan pengaturan izin tetap boleh.
+const OPERASI_TULIS = new Set(['message', 'fact_add', 'fact_delete', 'preference', 'persona', 'summary', 'emotion', 'activity', 'task_start', 'task_action', 'task_finish', 'import', 'migrate']);
 
-function rapikanFakta(daftar) {
-  const hasil = [];
-  for (const f of daftar) {
-    if (typeof f !== 'string') continue;
-    const teks = f.replace(/\s+/g, ' ').trim().slice(0, BATAS_PANJANG_FAKTA);
-    if (teks && !hasil.some(x => x.toLowerCase() === teks.toLowerCase())) hasil.push(teks);
-  }
-  return hasil.slice(-BATAS_FAKTA);
+export async function lokal(op, args = {}) {
+  const r = await fetch('/api/local', {method: 'POST', headers: {'content-type': 'application/json', 'X-Ringly-Local': '1'},
+    body: JSON.stringify({op, args}), signal: AbortSignal.timeout(10000)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Database lokal gagal');
+  return j;
 }
 
-function rapikanPesan(daftar) {
-  return daftar
-    .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
-    .map(m => ({role: m.role, content: m.content.trim(), waktu: typeof m.waktu === 'number' ? m.waktu : Date.now()}))
-    .slice(-BATAS_PESAN);
+function operasi(op, args = {}) {
+  const job = antrean.then(async () => {
+    if (OPERASI_TULIS.has(op) && !boleh('simpan')) {
+      const e = new Error('Izin menyimpan lokal dimatikan');
+      e.kode = 'IZIN_SIMPAN';
+      throw e;
+    }
+    const j = await lokal(op, args);
+    data = j.state;
+    return j.result;
+  });
+  antrean = job.catch(() => {});
+  return job;
 }
 
-function simpanKe() {
-  try { localStorage.setItem(KUNCI, JSON.stringify(data)); } catch {}
-}
-
-export function muat() {
-  try {
-    const j = JSON.parse(localStorage.getItem(KUNCI) || 'null');
+export async function muat() {
+  await operasi('state');
+  const lama = localStorage.getItem('ingatan1');
+  if (lama) {
+    let j;
+    try { j = JSON.parse(lama); } catch { return data; }
     if (j && Array.isArray(j.fakta) && Array.isArray(j.riwayat)) {
-      data = {versi: VERSI, fakta: rapikanFakta(j.fakta), riwayat: rapikanPesan(j.riwayat)};
-    } else data = kosong();
-  } catch { data = kosong(); }
+      const migrated = await operasi('migrate', {data: {...j, jenis: 'ringly-memori'}});
+      if (migrated) localStorage.removeItem('ingatan1');
+    }
+  }
   return data;
 }
 
-export const fakta = () => [...data.fakta];
-export const jumlah = () => ({fakta: data.fakta.length, pesan: data.riwayat.length});
-
-// riwayat terakhir untuk konteks model
-export function riwayat() {
-  return data.riwayat.slice(-BATAS_RIWAYAT_KONTEKS).map(({role, content}) => ({role, content}));
+export const siap = () => data !== null;
+export const fakta = () => [...(data?.fakta || [])];
+export const jumlah = () => ({fakta: data?.fakta.length || 0, pesan: data?.riwayat.length || 0});
+export const riwayat = () => (data?.riwayat || []).slice(-12).map(({role, content}) => ({role, content}));
+export const keadaan = () => structuredClone(data);
+export const catatPesan = (role, content) => operasi('message', {role, content});
+export const tambahFakta = teks => operasi('fact_add', {teks});
+export const hapusFakta = i => operasi('fact_delete', {teks: data.fakta[i]});
+export const preferensi = (key, value) => operasi('preference', {key, value});
+export const persona = (nama, sifat) => operasi('persona', {nama, sifat});
+export const pengalaman = teks => operasi('summary', {teks});
+export const simpanEmosi = data => operasi('emotion', {data});
+export const resetEmosi = () => operasi('emotion_reset');
+export const izin = (agent, proaktif) => operasi('permissions', {agent, proaktif});
+export const aktivitas = (jenis, teks) => operasi('activity', {jenis, teks});
+export const profil = () => operasi('profile');
+export const cari = query => operasi('search', {query});
+export const mulaiTugas = (tujuan, langkah) => operasi('task_start', {tujuan, langkah});
+export const catatTindakan = (id, tool, sukses, hasil) => operasi('task_action', {id, tool, sukses, hasil});
+export const evaluasi = (id, terhenti = false) => operasi('task_finish', {id, terhenti});
+export async function bersihkan() {
+  await operasi('reset');
+  localStorage.removeItem('ingatan1');
 }
 
-export function catatPesan(role, content) {
-  if ((role !== 'user' && role !== 'assistant') || typeof content !== 'string' || !content.trim()) return;
-  data.riwayat.push({role, content: content.trim(), waktu: Date.now()});
-  if (data.riwayat.length > BATAS_PESAN) data.riwayat = data.riwayat.slice(-BATAS_PESAN);
-  simpanKe();
-}
-
-export function tambahFakta(teks) {
-  if (typeof teks !== 'string') return false;
-  const bersih = teks.replace(/\s+/g, ' ').trim().slice(0, BATAS_PANJANG_FAKTA);
-  if (!bersih) return false;
-  if (data.fakta.some(f => f.toLowerCase() === bersih.toLowerCase())) return false;
-  data.fakta.push(bersih);
-  if (data.fakta.length > BATAS_FAKTA) data.fakta = data.fakta.slice(-BATAS_FAKTA);
-  simpanKe();
-  return true;
-}
-
-export function hapusFakta(i) {
-  if (i < 0 || i >= data.fakta.length) return false;
-  data.fakta.splice(i, 1);
-  simpanKe();
-  return true;
-}
-
-export function bersihkan() {
-  data = kosong();
-  simpanKe();
-}
-
-// teks konteks yang disisipkan ke prompt sistem
 export function konteks() {
-  if (!data.fakta.length) return '';
-  return 'Hal yang sudah kamu ingat tentang pengguna: ' + data.fakta.join('; ') + '. Pakai kalau relevan, jangan dibacakan seperti daftar.';
+  if (!data) return '';
+  return JSON.stringify({fakta: data.fakta, preferensi: data.preferensi, persona: data.persona,
+    pengalaman: data.pengalaman.slice(-5), aktivitas: data.aktivitas.slice(-8)});
 }
 
-export function ekspor() {
-  return JSON.stringify({
-    aplikasi: 'Endearingly',
-    jenis: JENIS,
-    versi: VERSI,
-    diekspor: new Date().toISOString(),
-    fakta: data.fakta,
-    riwayat: data.riwayat,
-  }, null, 2);
+export async function ekspor() {
+  await operasi('state');
+  const {izin, tugas, ...memori} = data;
+  return JSON.stringify({aplikasi: 'Endearingly', jenis: 'ringly-memori', diekspor: new Date().toISOString(), ...memori}, null, 2);
 }
 
-// Mengganti seluruh memori dengan isi file ekspor. Melempar Error kalau file tidak valid.
-export function impor(teks) {
+export async function impor(teks) {
   let j;
-  try { j = JSON.parse(teks); } catch { throw new Error('file bukan JSON yang valid'); }
-  if (!j || j.jenis !== JENIS || !Array.isArray(j.fakta) || !Array.isArray(j.riwayat)) throw new Error('bukan file memori Ringly');
-  const baru = {versi: VERSI, fakta: rapikanFakta(j.fakta), riwayat: rapikanPesan(j.riwayat)};
-  if (!baru.fakta.length && !baru.riwayat.length) throw new Error('memori di file kosong');
-  data = baru;
-  simpanKe();
-  return {fakta: data.fakta.length, pesan: data.riwayat.length};
+  try { j = JSON.parse(teks); } catch { throw new Error('File bukan JSON yang valid'); }
+  await operasi('import', {data: j});
+  localStorage.removeItem('ingatan1');
+  return jumlah();
 }

@@ -49,6 +49,16 @@
   #transkrip div{padding:4px 0;border-bottom:1px solid var(--garis)}
   #transkrip small{display:block;color:var(--redup)}
   #log{color:var(--teks);margin-top:8px}
+  #chatjudul{margin:4px 0 0;font-size:13px;font-weight:500}
+  #chat{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;max-height:38vh;overflow-y:auto;flex:none}
+  #chat:empty{display:none}
+  #chat li{max-width:90%;padding:10px 12px;box-sizing:border-box;border:1px solid var(--garis);border-radius:12px;background:#0b0b0d}
+  #chat li.user{align-self:flex-end;border-color:#593347;background:#1d1118}
+  #chat small{display:block;color:var(--redup);font-size:10px;margin-bottom:4px}
+  #chat p{color:var(--teks);white-space:pre-wrap;overflow-wrap:anywhere}
+  #kirimform{display:flex;align-items:center;gap:8px;flex:none}
+  #kirimform input{flex:1;min-width:0}
+  #kirim{padding:8px 14px;border:1px solid var(--aksen);border-radius:8px;color:var(--aksen);text-align:center}
   button,select,input{font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--garis);border-radius:0;padding:8px 0;outline:none}
   button{cursor:pointer;text-align:left}
   button:hover,button:focus-visible,summary:hover{color:var(--aksen)}
@@ -73,7 +83,25 @@
   #memofakta span{overflow-wrap:anywhere}
   #memofakta button{flex:none;width:auto;margin:0;padding:2px 6px;color:var(--redup)}
   #panelmemo label{grid-template-columns:56px 1fr}
-  #panelmemo label input{grid-column:2;min-width:0;border:1px solid var(--garis);border-radius:8px;padding:6px 8px}</style>
+  #panelmemo label input{grid-column:2;min-width:0;border:1px solid var(--garis);border-radius:8px;padding:6px 8px}
+  #panelagent label{grid-template-columns:90px 1fr}
+  #panelagent input,#panelagent textarea{min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--garis);border-radius:8px;padding:6px}
+  #panelagent input[type=checkbox]{width:auto;justify-self:start}
+  #panelagent textarea{background:none;color:var(--teks);font:inherit;min-height:80px;resize:vertical}
+  #prefdaftar,#pengalaman,#agenthasil{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--redup)}
+  dialog{background:#15151b;color:var(--teks);border:1px solid var(--aksen);border-radius:12px;max-width:500px;width:calc(100vw - 60px)}
+  dialog::backdrop{background:#000b}
+  dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto}
+  #rasagrafik{display:grid;gap:7px}
+  #rasagrafik>div{display:grid;grid-template-columns:62px 1fr 72px;gap:8px;align-items:center}
+  #rasagrafik meter{width:100%;height:12px;accent-color:var(--aksen)}
+  #rasagrafik strong{font-size:11px;font-weight:400;text-align:right}
+  #panelrasa label{grid-template-columns:85px 1fr 36px}
+  #rasariwayat{padding-left:18px;color:var(--redup);font-size:11px;max-height:200px;overflow:auto}
+  #rasariwayat li{margin:8px 0}
+  #rasadominan{color:var(--aksen)}
+  @media(max-width:700px){#side{width:260px;padding:12px}#c{width:calc(100vw - 260px)}}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -87,15 +115,24 @@
   <section id="tab-masukan">
     <canvas id="view" width="320" height="240"></canvas>
     <p id="seen">Kamera belum aktif</p>
+    <button id="ulangkamera" type="button" hidden>Coba kamera lagi</button>
     <div id="rinci"></div>
     <div id="level"></div>
     <p id="micstate">Mikrofon belum aktif</p>
+    <button id="ulangmik" type="button" hidden>Coba mikrofon lagi</button>
     <p id="otakaktif"></p>
     <p id="heard"></p>
     <div id="transkrip" aria-label="Transkrip"></div>
     <p id="log"></p>
+    <h2 id="chatjudul">Riwayat chat</h2>
+    <p id="chatkosong">Belum ada percakapan. Ketik pesan untuk mulai menemani Ringly.</p>
+    <ol id="chat" role="log" aria-labelledby="chatjudul" aria-live="polite" aria-relevant="additions text"></ol>
     <button id="start">Bangunkan</button>
-    <input id="text" placeholder="Ketik pesan" aria-label="Ketik pesan">
+    <div id="kirimform">
+      <input id="text" placeholder="Ketik pesan" aria-label="Ketik pesan" maxlength="16000">
+      <button id="kirim" type="button">Kirim</button>
+    </div>
+    <p id="pesanintensitas"></p>
     <button id="stop" hidden>Hentikan (Esc)</button>
     <details id="panelmon">
       <summary>Monitor</summary>
@@ -118,6 +155,19 @@
       <summary>Coba ekspresi</summary>
       <div id="ekspresi"></div>
     </details>
+    <details id="panelrasa" open>
+      <summary>Emosi dan perasaan Ringly</summary>
+      <p id="rasadominan"></p>
+      <div id="rasagrafik" aria-label="Spektrum enam emosi simulasi"></div>
+      <p id="rasanarasi"></p>
+      <label>Sensitivitas <input id="rasareaktivitas" type="range" min="0.25" max="2" step="0.05" value="1"><span id="rasareaktivitasv">1.00</span></label>
+      <label>Inersia <input id="rasainersia" type="range" min="0" max="0.9" step="0.05" value="0.45"><span id="rasainersiav">0.45</span></label>
+      <button id="rasasimpan">Simpan dinamika emosi</button>
+      <button id="rasareset">Pulihkan emosi dan hapus jejaknya</button>
+      <p id="rasastatus"></p>
+      <ol id="rasariwayat" aria-label="Jejak emosi terakhir"></ol>
+      <p>Ini simulasi karakter, bukan kesadaran atau diagnosis pengguna. Emosi berubah bertahap, pulih saat jeda, dan tidak memberi izin tindakan atau menuntut kamu tetap di sini.</p>
+    </details>
     <details id="panelotak" open>
       <summary>Otak (API luar)</summary>
       <label>Penyedia <select id="otakpenyedia"></select></label>
@@ -125,11 +175,21 @@
       <label>Model <input id="otakmodel" placeholder="bawaan"></label>
       <label>Base URL <input id="otakalamat" placeholder="bawaan"></label>
       <label>Kirim kamera <input id="otakgambar" type="checkbox"></label>
-      <p id="otakperingatan" hidden>Gambar kamera akan dikirim ke penyedia API setiap kali Ringly menjawab.</p>
+      <p id="otakperingatan" hidden>Gambar kamera akan dikirim ke penyedia API setiap kali Ringly menjawab, hanya jika izin kamera ke cloud aktif di panel Izin data.</p>
       <button id="otaktes">Simpan dan tes</button>
       <button id="otakhapus">Hapus kunci</button>
       <p id="otakstatus"></p>
       <p>Kunci hanya disimpan di browser ini dan dikirim langsung ke penyedia yang kamu pilih. Pakai kunci dengan batas pemakaian.</p>
+    </details>
+    <details id="panelizin" open>
+      <summary>Izin data dan perangkat</summary>
+      <label>Ambil kamera <input id="izinkamera" type="checkbox"></label>
+      <label>Ambil mikrofon <input id="izinmikrofon" type="checkbox"></label>
+      <label>Simpan ke SQLite lokal <input id="izinsimpan" type="checkbox"></label>
+      <label>Kirim teks ke cloud <input id="izincloudteks" type="checkbox"></label>
+      <label>Kirim kamera ke cloud <input id="izincloudkamera" type="checkbox"></label>
+      <p id="izinstatus"></p>
+      <p>Ambil data, kirim ke cloud, simpan lokal, dan tindakan agent adalah izin terpisah. Mencabut izin langsung menghentikan proses terkait tanpa menghapus memori. Gambar kamera hanya dikirim jika izin ini dan opsi "Kirim kamera" di panel Otak sama-sama aktif.</p>
     </details>
     <details id="panelmemo" open>
       <summary>Memori</summary>
@@ -141,7 +201,26 @@
       <input id="memofile" type="file" accept=".json,application/json" hidden>
       <button id="memohapus">Lupakan semua</button>
       <p id="memostatus"></p>
-      <p>Riwayat obrolan dan catatan tersimpan di browser ini. File ekspor memuat keduanya, simpan baik-baik.</p>
+      <p>SQLite lokal: catatan, preferensi, persona, riwayat, dan pengalaman. Kamera/audio mentah tidak disimpan.</p>
+    </details>
+    <details id="panelagent" open>
+      <summary>Agent dan model pengguna</summary>
+      <label>Agent <input id="izinagent" type="checkbox"></label>
+      <label>Proaktif <input id="izinproaktif" type="checkbox"></label>
+      <p>Agent memakai API yang kamu pilih. Tools lokal saja; setiap rencana dan perubahan perlu persetujuan. Proaktif hanya saran, tanpa tools, maksimal satu tiap 5 menit.</p>
+      <p id="agentstatus"></p>
+      <div id="agenthasil"></div>
+      <label>Nama persona <input id="personanama" maxlength="40" value="Ringly"></label>
+      <label>Gaya <input id="personasifat" maxlength="300" value="hangat, ceria, sedikit jahil, perhatian"></label>
+      <button id="personasimpan">Simpan persona</button>
+      <label>Preferensi <input id="prefkey" maxlength="60" placeholder="misalnya minuman"></label>
+      <label>Nilai <input id="prefvalue" maxlength="300" placeholder="misalnya kopi"></label>
+      <button id="prefsimpan">Simpan preferensi</button>
+      <div id="prefdaftar"></div>
+      <label>Pengalaman <textarea id="ringkasan" maxlength="2000" placeholder="ringkasan pengalaman yang ingin disimpan"></textarea></label>
+      <button id="ringkasansimpan">Simpan pengalaman</button>
+      <div id="pengalaman"></div>
+      <p id="profilpengguna"></p>
     </details>
     <details open>
       <summary>Pengaturan suara</summary>
@@ -153,10 +232,18 @@
     </details>
     <button id="full">Layar penuh (H: sembunyikan sisi)</button>
   </section>
-</aside><script>
+</aside>
+<dialog id="toolizin">
+  <h3>Persetujuan tindakan lokal</h3>
+  <pre id="toolrincian"></pre>
+  <p>Tinjau data yang akan disimpan. Menolak tidak menjalankan tindakan.</p>
+  <button id="tooltolak">Tolak</button>
+  <button id="toolsetuju">Setujui sekali</button>
+</dialog>
+<script>
 const $ = id => document.getElementById(id);
 const video = $('v'), cv = $('c'), g = cv.getContext('2d');
-const S = {awake:false, talking:false, busy:false, face:null, lastSeen:0, closeAt:0, stream:null, detector:null, sight:null, rec:null, history:[], model:null, surprisedUntil:0, happyUntil:0, emo:null, emoUntil:0, preview:null, lastHeard:Date.now()};
+const S = {awake:false, talking:false, busy:false, face:null, lastSeen:0, closeAt:0, stream:null, detector:null, sight:null, sightAt:0, pengamatanSuara:null, rec:null, history:[], model:null, surprisedUntil:0, happyUntil:0, emo:null, emoUntil:0, preview:null, lastHeard:Date.now()};
 const say = t => $('log').textContent = t;
 const note = t => $('status').textContent = t;
 
@@ -346,7 +433,7 @@ let turn = 0;
 function mulaiBicara(emo){
   if (emo) setEmo(emo, 8000);
   S.talking = true;
-  try { S.rec && S.rec.abort(); } catch {}
+  try { mikrofon?.jedaBicara(); S.rec?.abort?.(); } catch {}
   speechSynthesis.cancel();
   stopAudio();
   S.loading = false;
@@ -360,7 +447,7 @@ function selesaiBicara(emo, mine){
 }
 async function speak(text, suasana){
   say('Ringly: ' + text);
-  const emo = suasana || feel(text), mine = ++turn;
+  const emo = suasana || perasaan?.ekspresi(rasaAktif) || feel(text), mine = ++turn;
   mulaiBicara(emo);
   S.loading = true;
   try { await ucapkan(iteratorDaftar(potongKalimat(text, true)[0]), emo, mine); }
@@ -369,75 +456,21 @@ async function speak(text, suasana){
 }
 
 function listen(){
-  if (!S.awake || S.talking || S.busy || !S.rec) return;
-  try { S.rec.start(); } catch {} // sudah berjalan
+  if (mikrofon) return mikrofon.lanjutDengar();
+  if (!boleh('mikrofon') || !S.awake || S.talking || S.busy || !S.rec) return;
+  try { S.rec.start(); } catch {}
 }
 
 function setupRecognition(){
-  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!R) return note('Browser ini tidak bisa mendengar; pakai Edge/Chrome, atau ketik saja.');
-  S.rec = new R();
-  S.rec.lang = 'id-ID';
-  S.rec.interimResults = true;
-  S.rec.onstart = () => { S.listening = true; micState(); };
-  S.rec.onresult = e => {
-    const r = e.results[e.results.length-1], text = r[0].transcript;
-    if (r.isFinal) { catat(text); hear(text); }
-    else $('heard').textContent = text + ' …';
-  };
-  S.rec.onerror = e => { if (!['no-speech','aborted'].includes(e.error)) { S.micError = e.error; note('Mikrofon: ' + e.error); } if (e.error === 'not-allowed') S.rec = null; };
-  S.rec.onend = () => { S.listening = false; micState(); setTimeout(listen, 400); };
+  return mikrofon?.setupRecognition() ?? false;
 }
 
 // STT lokal (Qwen3-ASR); kalau servernya tidak ada, pakai pengenalan ucapan Edge
+// pendengaran dijalankan oleh modul sensor; izin diperiksa di sana
 async function startHearing(){
-  try {
-    const m = await import('/stt.js');
-    $('micstate').textContent = S.sttWait = 'Memuat pendengaran Ringly...';
-    if (await m.siap()) { await hearLocal(m); S.sttWait = null; return; }
-    note('STT lokal belum jalan, pakai pendengaran Edge');
-  } catch (e) { note('STT lokal gagal (' + e.message + '), pakai pendengaran Edge'); }
-  S.sttWait = null;
-  setupRecognition();
-  startMeter();
-  listen();
-}
-async function hearLocal(m){
-  let jeda = 0, ucapan = 0, sementara = null, terakhir = 0;
-  const potong = m.pemotong(async samples => {
-    S.transcribing = true;
-    ucapan++; // hasil sementara yang datang terlambat diabaikan
-    sementara?.abort(); sementara = null; // lepaskan slot STT untuk ucapan yang sudah utuh
-    const mulai = performance.now();
-    try {
-      const text = await m.tulisUcapan(samples);
-      S.transcribing = false;
-      M.sttMs = performance.now() - mulai;
-      M.mulaiRespon = text ? mulai : 0;
-      catat(text, (samples.length/16000).toFixed(1) + ' dtk suara, diproses ' + ((performance.now()-mulai)/1000).toFixed(1) + ' dtk');
-      if (text) hear(text);
-    } catch (e) { S.transcribing = false; $('heard').textContent = ''; note('STT: ' + e.message); }
-  });
-  await m.mulaiRekam(data => {
-    const rms = Math.sqrt(data.reduce((a, v) => a + v*v, 0) / data.length);
-    $('level').style.width = Math.min(100, rms*600) + '%';
-    // jangan mendengarkan suaranya sendiri, termasuk gema sesaat sesudahnya
-    if (S.talking || S.busy || S.transcribing) { jeda = Date.now() + 500; potong.ulang(); sementara?.abort(); sementara = null; }
-    if (Date.now() >= jeda) potong.masuk(data);
-    S.listening = true;
-    S.capturing = potong.menangkap;
-    // selagi kamu masih bicara, tuliskan potongan yang sudah ada kira-kira tiap detik
-    if (S.capturing && !sementara && !S.transcribing && Date.now() - terakhir > 900) {
-      const id = ucapan, bagian = potong.sejauhIni();
-      if (bagian.length < 16000 * 0.8) return;
-      terakhir = Date.now();
-      const ctl = sementara = new AbortController();
-      m.tulisUcapan(bagian, ctl.signal)
-        .then(t => { if (id === ucapan && t) $('heard').textContent = t + ' …'; })
-        .catch(() => {})
-        .finally(() => { if (sementara === ctl) sementara = null; });
-    }
-  });
+  await siapIndera;
+  if (!kebijakan) return note('Modul izin belum siap.');
+  return mikrofon.mulai();
 }
 
 // riwayat persis seperti yang ditangkap Ringly, yang terbaru di bawah
@@ -456,6 +489,7 @@ function catat(text, info){
 function micState(){
   $('stop').hidden = !(S.talking || S.busy);
   $('micstate').textContent = !S.awake ? 'Mikrofon belum aktif'
+    : !boleh('mikrofon') ? 'Mikrofon dimatikan oleh izin'
     : S.talking ? 'Jeda: Ringly sedang bicara'
     : S.busy ? 'Jeda: Ringly sedang berpikir'
     : S.transcribing ? 'Ringly menuliskan ucapanmu'
@@ -464,26 +498,18 @@ function micState(){
     : S.listening ? 'Ringly mendengarkan'
     : 'Ringly TIDAK mendengar' + (S.micError ? ' (' + S.micError + ')' : '');
 }
-// garis level membuktikan suara masuk ke mikrofon, terpisah dari pengenalan ucapan
-async function startMeter(){
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-    const ctx = new AudioContext(), an = ctx.createAnalyser();
-    ctx.createMediaStreamSource(stream).connect(an);
-    const data = new Float32Array(an.fftSize);
-    setInterval(() => {
-      an.getFloatTimeDomainData(data);
-      const rms = Math.sqrt(data.reduce((a, v) => a + v*v, 0) / data.length);
-      $('level').style.width = Math.min(100, rms*600) + '%';
-    }, 80);
-  } catch (e) { S.micError = e.name; micState(); }
-}
 setInterval(micState, 300);
 /* ---------- otak ---------- */
 const pick = a => a[Math.floor(Math.random()*a.length)];
 function simpleReply(t){
   t = t.toLowerCase();
-  if (/l[ie]hat|kelihatan|pegang apa/.test(t)) return S.sight ? 'Yang kelihatan sekarang: ' + mata.kalimat(S.sight).replace(/ · /g, ', ') + '.' : 'Mataku belum siap.';
+  if (perasaan && /perasaanmu|emosimu|kamu (lagi |sedang )?(merasa|senang|sedih|marah)|bagaimana perasaan/.test(t)) return perasaan.balasan(rasaAktif || rasa);
+  if (/l[ie]hat|kelihatan|pegang apa/.test(t)) {
+    const modulMata = kamera?.modul || mata;
+    const masaKamera = modulPengamatan?.MASA_BERLAKU?.kamera ?? 4000;
+    const segar = !!(S.sight && S.sightAt && Date.now() - S.sightAt <= masaKamera);
+    return segar && modulMata ? 'Yang kelihatan sekarang: ' + modulMata.kalimat(S.sight).replace(/ · /g, ', ') + '.' : 'Mataku belum siap.';
+  }
   if (/kesepian|sepi|sendiri|sedih/.test(t)) return 'Sini, aku temenin. Lagi kepikiran apa, sih? Oh iya, nanti kabarin satu temanmu juga, ya.';
   if (/\bjam\b/.test(t)) return 'Sekarang jam ' + new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
   if (/siapa/.test(t)) return 'Aku Ringly, teman ngobrolmu. Aku program komputer, dan obrolanku masih sederhana.';
@@ -504,184 +530,164 @@ async function findModel(){
 }
 
 // ---- riwayat obrolan (disimpan ke memori) ----
-let ingatan = null;
-const catatRiwayat = (role, isi) => {
+let ingatan = null, agent = null, perasaan = null, rasa = null, rasaAktif = null, profilPengguna = null, memoriSiap = false;
+let antreanRasa = Promise.resolve(), rasaSentuhTerakhir = 0;
+let riwayatChat = [];
+let kebijakan = null, kamera = null, mikrofon = null, modulTampilan = null, renderer = null, modulPengamatan = null;
+let siapIndera = null, siapTampilan = null;
+const boleh = (sumber, tujuan) => {
+  if (kebijakan) return tujuan ? kebijakan.periksa(sumber, tujuan) : kebijakan.boleh(sumber);
+  if (tujuan === 'simpan') return true;
+  if (tujuan === 'ambil') return sumber === 'kamera' || sumber === 'mikrofon' || sumber === 'teks';
+  if (tujuan === 'cloud') return sumber === 'teks' || sumber === 'mikrofon';
+  return sumber !== 'cloudKamera';
+};
+const bisaCloudKamera = () => boleh('kamera', 'cloud') && !!cfg?.gambar && boleh('kamera');
+function tampilChat(){
+  const box = $('chat'), posisi = box.scrollTop, diBawah = box.scrollHeight - posisi - box.clientHeight < 48;
+  box.replaceChildren(...riwayatChat.map(pesan => {
+    const row = document.createElement('li'), meta = document.createElement('small'), teks = document.createElement('p');
+    row.className = pesan.role;
+    meta.textContent = (pesan.role === 'user' ? 'Kamu' : 'Ringly') + ' · ' + new Date(pesan.waktu).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'});
+    teks.textContent = pesan.content;
+    row.append(meta, teks); return row;
+  }));
+  $('chatkosong').hidden = riwayatChat.length > 0;
+  box.scrollTop = diBawah || riwayatChat.at(-1)?.role === 'user' ? box.scrollHeight : posisi;
+}
+const catatRiwayat = async (role, isi) => {
+  riwayatChat.push({role, content: isi, waktu: Date.now()});
+  riwayatChat = riwayatChat.slice(-1000);
+  tampilChat();
   S.history.push({role, content: isi});
   S.history = S.history.slice(-12);
-  ingatan?.catatPesan(role, isi);
+  if (ingatan?.siap() && boleh('simpan')) {
+    try { await ingatan.catatPesan(role, isi); tampilMemori(); }
+    catch (e) { memoStatus('Pesan belum tersimpan: ' + e.message, true); }
+  } else if (ingatan?.siap()) {
+    memoStatus('Izin menyimpan lokal mati: obrolan ini hanya sementara.');
+  }
 };
 
 // ---- otak API luar (BYOK) ----
-let otak = null, cfg = null, penghenti = null;
+let otak = null, cfg = null, percakapan = null, siapPercakapan = null;
 const suasanaOtak = () => Object.keys(MOODS).filter(k => !['kedip', 'tidur', 'jaga'].includes(k));
 function bingkai(){
-  if (video.readyState < 2 || !S.stream) return null;
+  if (!bisaCloudKamera() || video.readyState < 2 || !S.stream) return null;
   const s = 512 / Math.max(video.videoWidth, video.videoHeight), c = document.createElement('canvas');
   c.width = Math.round(video.videoWidth * s); c.height = Math.round(video.videoHeight * s);
   c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', .7).split(',')[1];
 }
-function konteksOtak(){
-  const jam = new Date().toLocaleString('id-ID', {weekday:'long', hour:'2-digit', minute:'2-digit'});
-  const lihat = S.sight && Date.now() - S.lastSeen < 4000 ? 'Data kameramu: ' + mata.kalimat(S.sight).replace(/ · /g, ', ') + '.' : 'Kamera sedang tidak melihat siapa pun.';
-  const ingat = ingatan?.konteks();
-  return `Sekarang ${jam}. ${lihat}` + (ingat ? ' ' + ingat : '');
-}
-const sinyalGabung = (a, b) => b ? AbortSignal.any([a, b]) : a;
-// menghentikan jawaban yang sedang mengalir atau diucapkan (tombol Hentikan / Esc)
-function hentikan(){
-  if (!S.talking && !S.busy) return;
-  penghenti?.abort();
-  penghenti = null;
-  turn++;
-  S.busy = false;
-  S.talking = false;
-  S.loading = false;
-  S.emoUntil = 0;
-  speechSynthesis.cancel();
-  stopAudio();
-  M.mulaiRespon = 0;
-  note('Dihentikan.');
-  micState();
-  listen();
-}
-
-// jawaban mengalir dari otak API: kalimat langsung masuk antrean begitu utuh
-async function alirkanJawaban(emoAwal){
-  const ctl = new AbortController(), mine = ++turn;
-  penghenti = ctl;
-  mulaiBicara(null);
-  S.loading = true;
-  const antrean = antreanTeks();
-  let emo = emoAwal || null, sisa = '';
-  const putar = ucapkan(antrean.iterator(), () => emo, mine).catch(e => {
-    if (mine === turn) note('Suara gagal: ' + e.message);
-  });
-  try {
-    const j = await otak.jawab(cfg, {
-      riwayat: S.history,
-      gambar: cfg.gambar ? bingkai() : null,
-      suasana: suasanaOtak(),
-      konteks: konteksOtak(),
-      signal: ctl.signal,
-      onTeks: (delta, total, e) => {
-        if (e && e !== emo) { emo = e; setEmo(emo, 8000); }
-        say('Ringly: ' + total);
-        if (!delta) return;
-        const [kalimat, tenda] = potongKalimat(sisa + delta, false);
-        sisa = tenda;
-        if (kalimat.length) antrean.dorong(kalimat);
-      },
+function konteksMultimodal(){
+  const now = Date.now();
+  const aktif = video.readyState >= 2 && S.stream;
+  const izinKamera = boleh('kamera', 'cloud');
+  const modulMata = kamera?.modul || mata;
+  const modul = modulPengamatan;
+  const kameraTersedia = izinKamera && !!S.sight && !!S.sightAt;
+  let obsKamera;
+  if (modul) {
+    obsKamera = modul.pengamatanKamera(kameraTersedia ? {...S.sight, ringkasan: modulMata?.kalimat?.(S.sight) || 'Pengamatan tersedia'} : null, {
+      waktu: kameraTersedia ? S.sightAt : null,
+      tersedia: kameraTersedia,
+      kualitas: S.sight?.kualitas || {status: 'tidak diketahui'},
+      keyakinan: null,
+      catatan: !izinKamera ? 'Kamera tidak dikirim (izin kamera ke cloud mati)' : !S.sight ? 'Belum ada pengamatan kamera' : null,
     });
-    if (mine !== turn) { antrean.batal(); return; }
-    const [ekor] = potongKalimat(sisa, true);
-    if (ekor.length) antrean.dorong(ekor);
-    antrean.tutup();
-    emo = j.emosi || emo;
-    if (emo) setEmo(emo, 8000);
-    const baru = j.ingat.filter(f => ingatan && ingatan.tambahFakta(f));
-    if (baru.length) { tampilMemori(); memoStatus(baru.length + ' catatan baru diingat.'); }
-    catatRiwayat('assistant', j.teks);
-    S.busy = false;
-    if (penghenti === ctl) penghenti = null;
-    await putar;
-    selesaiBicara(emo, mine);
-  } catch (e) {
-    antrean.batal();
-    if (penghenti === ctl) penghenti = null;
-    if (ctl.signal.aborted || e?.name === 'AbortError') return;
-    if (mine === turn) {
-      S.talking = false;
-      S.loading = false;
-      stopAudio();
-      speechSynthesis.cancel();
-    }
-    throw e;
+  } else {
+    const segarLama = izinKamera && aktif && S.sight && now - (S.sightAt || 0) < 4000;
+    obsKamera = {sumber: 'kamera', waktu: izinKamera && S.sightAt ? S.sightAt : null, berlakuMs: 4000,
+      tersedia: !!segarLama, segar: !!segarLama, status: segarLama ? 'tersedia' : (izinKamera && S.sight ? 'kedaluwarsa' : 'tidak tersedia'),
+      kualitas: S.sight?.kualitas || {status: 'tidak diketahui'}, keyakinan: null, data: segarLama ? S.sight : null};
   }
+  const snapKamera = modul ? modul.untukKonteks(obsKamera, now) : obsKamera;
+  const kameraKonteks = {
+    ...snapKamera,
+    aktif: izinKamera && !!aktif,
+    waktu: izinKamera && S.sightAt ? S.sightAt : null,
+    ringkasan: !izinKamera ? 'Kamera tidak dikirim (izin kamera ke cloud mati)'
+      : snapKamera.segar ? (modulMata?.kalimat?.(snapKamera.data) || snapKamera.data?.ringkasan || 'Pengamatan tersedia')
+      : 'Tidak ada pengamatan kamera terkini',
+  };
+  const izinMik = boleh('mikrofon');
+  let obsSuara;
+  if (modul) {
+    if (!izinMik) obsSuara = modul.pengamatanKosong('mikrofon', 'Izin mikrofon mati');
+    else if (S.pengamatanSuara) obsSuara = S.pengamatanSuara;
+    else if (S.ucapan && S.ucapanAt) obsSuara = modul.pengamatanMikrofon({
+      teks: S.ucapan, fitur: null, emosi: null, batas: 'Tanpa fitur akustik; transkripsi bukan emosi.',
+    }, {waktu: S.ucapanAt, kualitas: {status: 'tidak diketahui', cukup: false, alasan: ['tanpa fitur akustik']}, keyakinan: null});
+    else obsSuara = modul.pengamatanKosong('mikrofon', 'Belum ada ucapan');
+  } else {
+    const transkripsiLama = izinMik && S.ucapan && S.ucapanAt && now - S.ucapanAt < 30000;
+    obsSuara = {sumber: 'mikrofon', waktu: izinMik && S.ucapanAt ? S.ucapanAt : null, berlakuMs: 30000,
+      tersedia: !!transkripsiLama, segar: !!transkripsiLama, status: transkripsiLama ? 'tersedia' : (izinMik && S.ucapan ? 'kedaluwarsa' : 'tidak tersedia'),
+      kualitas: {status: 'tidak diketahui'}, keyakinan: null,
+      data: transkripsiLama ? {teks: S.ucapan, fitur: null, emosi: null} : null};
+  }
+  const snapSuara = modul ? modul.untukKonteks(obsSuara, now) : obsSuara;
+  const suara = {
+    ...snapSuara,
+    sumber: 'mikrofon',
+    mendengarkan: izinMik ? !!S.listening : false,
+    menangkap: izinMik ? !!S.capturing : false,
+    transkripsi: izinMik && snapSuara.segar ? (snapSuara.data?.teks ?? null) : null,
+    waktu: izinMik && snapSuara.waktu ? snapSuara.waktu : null,
+    keyakinan: snapSuara.keyakinan ?? null,
+    fitur: izinMik && snapSuara.segar ? (snapSuara.data?.fitur ?? null) : null,
+  };
+  const teksTerakhir = [...(S.history || [])].reverse().find(m => m?.role === 'user' && typeof m.content === 'string')?.content || null;
+  const fusi = modul ? modul.gabungkanPengamatan({teks: teksTerakhir, kamera: obsKamera, suara: obsSuara,
+    koreksi: S.koreksiPengguna || null, sekarang: now}) : null;
+  const state = ingatan?.keadaan();
+  const emosi = perasaan?.konteks(rasa);
+  const konteks = {waktu: now, kamera: kameraKonteks, suara, fusi, percakapan: S.history, memori: state, profil: profilPengguna, emosi};
+  return (typeof agent?.konteksGabungan === 'function' ? agent.konteksGabungan(konteks) : null) || konteks;
 }
+function konteksOtak(){ return JSON.stringify(konteksMultimodal()); }
 
-// Ollama lokal (cadangan kalau kunci API belum diatur)
-function promptLokal(){
-  const ingat = ingatan?.konteks();
-  return 'Namamu Ringly, gadis usia 20-an yang ceria, hangat, dan sedikit jahil. Sebut dirimu aku. Jawab dalam bahasa Indonesia santai, maksimal dua kalimat, tanpa emoji. Kamu program komputer, jangan mengaku manusia.' + (ingat ? ' ' + ingat : '');
-}
-async function jawabLokal(t){
-  if (!S.model) return simpleReply(t);
-  const ctl = penghenti = new AbortController();
-  try {
-    const r = await fetch('http://localhost:11434/api/chat', {method:'POST', signal: sinyalGabung(AbortSignal.timeout(90000), ctl.signal), body: JSON.stringify({
-      model: S.model, stream:false,
-      messages:[{role:'system', content: promptLokal()}, ...S.history]})});
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const answer = (await r.json()).message?.content?.trim();
-    if (answer) return answer;
-  } catch (e) {
-    if (ctl.signal.aborted) { const err = new Error('dibatalkan'); err.name = 'AbortError'; throw err; }
-  } finally { if (penghenti === ctl) penghenti = null; }
-  return simpleReply(t);
-}
-
-async function hear(t){
-  if (!t.trim() || S.busy || S.talking) return;
-  S.busy = true;
-  say('Kamu: ' + t);
-  S.lastHeard = Date.now();
-  const emo = feel(t);
-  if (emo) setEmo(emo, 2500); // beri waktu ekspresinya terlihat
-  catatRiwayat('user', t);
-  if (cfg && otak?.siap(cfg)) {
-    try { await alirkanJawaban(emo); return; }
-    catch (e) {
-      if (e?.name === 'AbortError') return;
-      S.busy = false; S.talking = false; S.loading = false;
-      note('Otak API gagal (' + e.message + '), pakai jawaban sederhana');
-    }
-  }
-  S.busy = true;
-  try {
-    const answer = await jawabLokal(t);
-    catatRiwayat('assistant', answer);
-    if (emo && S.busy) await tunda(900);
-    if (!S.busy) return;
-    S.busy = false;
-    speak(answer);
-  } catch (e) {
-    S.busy = false;
-    if (e?.name !== 'AbortError') note('Gagal menjawab: ' + e.message);
-  }
+// orkestrasi percakapan ada di percakapan.js; fungsi di bawah hanya penerus tipis
+// menghentikan jawaban yang sedang mengalir atau diucapkan (tombol Hentikan / Esc)
+function hentikan(){ return percakapan?.hentikan(); }
+function alirkanJawaban(emoAwal, mine){ return percakapan?.alirkanJawaban(emoAwal, mine); }
+function jawabLokal(t){ return percakapan?.jawabLokal(t); }
+function jawabAgent(mine){ return percakapan?.jawabAgent(mine); }
+async function hear(t, pengamatan){
+  if (!percakapan && siapPercakapan) await siapPercakapan;
+  return percakapan?.hear(t, pengamatan);
 }
 
 /* ---------- penglihatan ---------- */
 async function openCamera(id){
-  S.stream?.getTracks().forEach(x => x.stop());
-  S.stream = await navigator.mediaDevices.getUserMedia({video: id ? {deviceId:{exact:id}} : true});
-  video.srcObject = S.stream;
-  await video.play();
+  await siapIndera;
+  if (!kebijakan) throw new Error('Modul izin belum siap');
+  const s = await kamera.mulai(id);
+  $('ulangkamera').hidden = true;
+  return s;
 }
 
-let mata = null, melihat = false, hasilAkhir = null;
-// gambar kamera digambar sendiri, tidak menunggu pengenalan selesai
-setInterval(() => { if (mata && video.readyState >= 2) mata.gambar($('view'), video, hasilAkhir); }, 50);
+let mata = null;
 async function loadDetector(){
-  mata = await import('/eyes.js');
-  S.detector = await mata.muat();
+  await siapIndera;
+  if (!kebijakan) throw new Error('Modul izin belum siap');
+  const modul = await kamera.muatPenglihatan();
+  mata = modul; S.detector = kamera.detektor;
+  return modul;
 }
-
-async function see(){
-  if (video.readyState < 2 || melihat) return;
-  if (!S.detector) { $('seen').textContent = 'Kamera aktif, penglihatan belum siap'; return; }
-  melihat = true;
+async function cobaKamera(){
+  if (!S.awake) return note('Bangunkan Ringly dulu');
+  if (!boleh('kamera')) { $('ulangkamera').hidden = true; return note('Kamera dimatikan oleh izin.'); }
+  $('ulangkamera').hidden = true;
   try {
-    const t0 = performance.now();
-    const hasil = await S.detector.detect(video);
-    M.deteksiMs = performance.now() - t0; M.deteksi++;
-    hasilAkhir = hasil;
-    S.sight = mata.rangkum(hasil);
-    $('seen').textContent = 'Ringly: ' + mata.kalimat(S.sight);
-    $('rinci').textContent = mata.rinci(hasil);
-    react(S.sight);
-  } catch (e) { $('seen').textContent = 'Penglihatan gagal: ' + e.message; }
-  finally { melihat = false; }
+    S.sight = null; S.sightAt = 0;
+    await openCamera(); await loadDetector();
+    $('seen').textContent = 'Kamera dan penglihatan aktif kembali'; note('Kamera dan penglihatan aktif');
+  } catch (e) {
+    $('seen').textContent = 'Kamera gagal: ' + e.message;
+    $('ulangkamera').hidden = false;
+    note('Kamera/penglihatan gagal: ' + e.message);
+  }
 }
 
 // reaksi hanya untuk hal yang bertahan sebentar, dan tidak diulang-ulang
@@ -703,18 +709,34 @@ function react(p){
     S.face = {x: 1 - 2*(b[0] + b[2]/2)/video.videoWidth, y: 2*(b[1] + b[3]/2)/video.videoHeight - 1, size: b[2]/video.videoWidth};
     const datang = now - S.lastSeen > 15000;
     S.lastSeen = now;
-    if (datang && !S.talking && !S.busy && S.awake) { S.happyUntil = now + 2500; return speak(pick(['Eh, kamu datang. Halo!','Hai! Aku nungguin kamu ngobrol nih.'])); }
+    if (datang && bolehProaktif()) { S.happyUntil = now + 2500; return saranProaktif('wajah kembali terlihat', 'Hai, kamu kembali. Mau ngobrol?'); }
   } else if (now - S.lastSeen > 1000) S.face = null;
-  if (p.emosi === 'senang' && !S.talking) setEmo('senang', 1500);
-  if (tahan('jempol', p.gerak.includes('jempol'), 700, 20000)) return speak('Wih, jempol! Makasih ya.');
-  if (tahan('peace', p.gerak.includes('peace'), 700, 20000)) return speak('Peace juga! Hehe.');
-  if (tahan('nyerah', p.gerak.includes('dua tangan diangkat'), 900, 30000)) return setEmo('bingung', 6000), speak('Angkat dua tangan. Nyerah nih ceritanya?');
-  if (tahan('dadah', p.gerak.includes('tangan diangkat') || p.gerak.includes('telapak terbuka'), 900, 30000)) return speak('Hai juga! Aku lihat tanganmu.');
-  if (tahan('sedih', p.emosi === 'sedih', 4000, 180000)) { setEmo('peluk', 5000); return speak('Kok mukanya murung? Cerita sini, aku dengerin.'); }
-  if (tahan('hp', p.benda.includes('HP'), 4000, 300000)) return setEmo('cemburu', 6000), speak('Main HP terus. Ngobrol sama aku dong.');
-  if (tahan('gelas', p.benda.includes('gelas'), 3000, 600000)) return setEmo('penasaran', 5000), speak('Lagi minum apa tuh?');
-  if (tahan('dekat', S.face?.size > .5, 800, 30000)) { S.surprisedUntil = now + 2500; return speak('Ih, dekat banget. Aku jadi kaget.'); }
+  if (!bolehProaktif()) return;
+  const gerak = Array.isArray(p.gerak) ? p.gerak : [];
+  const benda = Array.isArray(p.benda) ? p.benda : [];
+  if (tahan('jempol', gerak.includes('jempol'), 700, 20000)) return saranProaktif('gestur jempol', 'Wih, jempol! Makasih ya.');
+  if (tahan('peace', gerak.includes('peace'), 700, 20000)) return saranProaktif('gestur peace', 'Peace juga! Hehe.');
+  if (tahan('dadah', gerak.includes('tangan diangkat') || gerak.includes('telapak terbuka'), 900, 30000)) return saranProaktif('tangan diangkat', 'Hai juga! Aku lihat tanganmu.');
+  if (tahan('gelas', benda.includes('gelas'), 3000, 600000)) return saranProaktif('gelas terlihat', 'Lagi minum apa tuh?');
 }
+let proaktifTerakhir = Date.now(), jedaTerakhir = Date.now();
+function bolehProaktif(){
+  return !!agent?.bolehProaktif({izin: !!ingatan?.keadaan()?.izin.proaktif, awake: S.awake, busy: S.busy,
+    talking: S.talking, hidden: document.hidden || !!$('text').value.trim(), terakhir: proaktifTerakhir});
+}
+function saranProaktif(alasan, teks){
+  if (!bolehProaktif()) return;
+  proaktifTerakhir = Date.now();
+  note('Saran proaktif: ' + alasan + '. Matikan di Pengaturan jika tidak diinginkan.');
+  ingatan.aktivitas('proaktif', alasan).catch(e => memoStatus('Aktivitas belum tersimpan: ' + e.message, true));
+  speak(teks);
+}
+setInterval(() => {
+  if (bolehProaktif() && Date.now() - jedaTerakhir >= 45 * 60000) {
+    jedaTerakhir = Date.now();
+    saranProaktif('sesi aktif 45 menit', 'Kita sudah lama di sini. Mau ambil jeda sebentar?');
+  }
+}, 30000);
 /* ---------- wajah kaomoji ---------- */
 // f = bingkai, c = warna, ms = lama tiap bingkai, move = gerakan, deco = hiasan
 const MOODS = {
@@ -805,6 +827,8 @@ function mood(t){
   if (now < S.emoUntil) return S.emo;
   if (S.busy) return 'mikir';
   if (now - Math.max(S.lastSeen, S.lastHeard) > 180000) return 'ngantuk';
+  const rasaEkspresi = perasaan?.ekspresi(rasaAktif);
+  if (rasaEkspresi) return rasaEkspresi;
   if (t > nextIdle) {
     const next = idle === 'santai' ? IDLE[Math.floor(Math.random()*IDLE.length)] : 'santai';
     idle = next; nextIdle = t + (next === 'santai' ? 7000 + Math.random()*6000 : 3500 + Math.random()*2500);
@@ -814,58 +838,19 @@ function mood(t){
   return t < blink && /santai|lihat|hangat|senyum/.test(calm) ? 'kedip' : calm;
 }
 
-const font = px => g.font = `${px}px "Segoe UI","Yu Gothic UI","Segoe UI Symbol","Nirmala UI",sans-serif`;
-let cur = 'tidur', prev = 'tidur', since = 0;
-function paint(name, t, alpha, w, h){
-  const m = MOODS[name];
-  const text = m.f[Math.floor((t - since)/(m.ms || 1000)) % m.f.length] || m.f[0];
-  font(100);
-  // ukuran dari bingkai terlebar supaya wajah tidak membesar-mengecil
-  const size = Math.min(w*.6*100 / Math.max(...m.f.map(f => g.measureText(f).width)), h*.26);
-  font(size);
-  const s = t/1000;
-  let x = 0, y = Math.sin(s*1.5)*h*.008, angle = Math.sin(s*.45)*.015; // napas dan ayunan kepala
-  if (m.move === 'angguk') y += Math.max(0, Math.sin(s*1.8))*h*.018;
-  if (m.move === 'geleng') x += Math.sin(s*3)*w*.012;
-  if (m.move === 'miring') angle += .07*Math.sin(s*.8);
-  if (m.move === 'ayun') { x += Math.sin(s*1.3)*w*.018; angle += Math.sin(s*1.3)*.05; }
-  if (m.move === 'pantul') y -= Math.abs(Math.sin(s*3))*h*.022;
-  g.save();
-  g.globalAlpha = alpha;
-  // kepala ikut bergeser dan miring ke arah orang yang dilihat
-  g.translate(w/2 + ex*w*.13 + x, h*.45 + ey*h*.11 + y);
-  g.rotate(angle + ex*.07);
-  const breath = 1 + Math.sin(s*1.5)*.008;
-  g.scale(breath, breath);
-  g.fillStyle = g.shadowColor = m.c; g.shadowBlur = size*.12;
-  lukisWajah(text, size);
-  g.restore();
-}
-// mata dan mulut digeser di dalam kurung, seperti kepala yang menoleh
-function lukisWajah(text, size){
-  const a = text.indexOf('('), z = text.lastIndexOf(')');
-  if (a < 0 || z <= a) return g.fillText(text, ex*size*.3, ey*size*.14);
-  const bagian = [text.slice(0, a + 1), text.slice(a + 1, z), text.slice(z)];
-  const lebar = bagian.map(s => g.measureText(s).width), sela = size*.22;
-  let x = -(lebar[0] + lebar[1] + lebar[2])/2 - sela;
-  g.textAlign = 'left';
-  g.fillText(bagian[0], x, 0);
-  x += lebar[0] + sela;
-  g.fillText(bagian[1], x + ex*size*.25, ey*size*.16);
-  g.fillText(bagian[2], x + lebar[1] + sela, 0);
-  g.textAlign = 'center';
-}
-// mode tampilan
-let chibi = null, gayaChibi = {};
+// --- renderer: kontrak gambar/kena/pegang/lepas/hentikan ada di tampilan.js ---
+let gayaChibi = {};
 try { gayaChibi = JSON.parse(localStorage.getItem('gaya')) || {}; } catch {}
-// panel ubah tampilan dibuat dari daftar pilihan milik chibi.js
+// panel ubah tampilan dibuat dari daftar pilihan milik renderer chibi
 function isiPanelGaya(){
+  const pilihan = renderer?.pilihan, bawaan = renderer?.bawaan;
+  if (!pilihan || !bawaan) return $('gaya').replaceChildren();
   const simpan = () => localStorage.setItem('gaya', JSON.stringify(gayaChibi));
-  const baris = Object.entries(chibi.PILIHAN).map(([nama, p]) => {
+  const baris = Object.entries(pilihan).map(([nama, p]) => {
     const label = document.createElement('label'), isian = document.createElement(p.opsi ? 'select' : 'input');
     if (p.opsi) for (const [v, teks] of Object.entries(p.opsi)) isian.add(new Option(teks, v));
     else isian.type = 'color';
-    isian.value = gayaChibi[nama] || chibi.BAWAAN[nama];
+    isian.value = gayaChibi[nama] || bawaan[nama];
     isian.oninput = () => { gayaChibi[nama] = isian.value; simpan(); };
     label.append(p.label + ' ', isian);
     return label;
@@ -875,22 +860,46 @@ function isiPanelGaya(){
   awal.onclick = () => { gayaChibi = {}; simpan(); isiPanelGaya(); };
   $('gaya').replaceChildren(...baris, awal);
 }
+let modeGen = 0;
 async function pilihMode(nama){
-  if (nama === 'chibi' && !chibi) {
-    try { chibi = await import('/chibi.js'); isiPanelGaya(); } catch (e) { return note('Mode Chibi gagal dimuat: ' + e.message); }
+  const g = ++modeGen;
+  try {
+    const m = modulTampilan || await siapTampilan;
+    if (!m) throw new Error('modul tampilan tidak tersedia');
+    if (nama === 'chibi') {
+      if (renderer?.nama !== 'chibi') {
+        renderer?.hentikan?.();
+        const baru = await m.muatChibi();
+        if (g !== modeGen) { try { baru.hentikan?.(); } catch {} return; }
+        renderer = baru;
+      }
+      isiPanelGaya();
+    } else if (renderer?.nama !== 'kaomoji') {
+      renderer?.hentikan?.();
+      renderer = m.buatKaomoji(MOODS);
+    }
+  } catch (e) {
+    if (g !== modeGen) return;
+    nama = 'kaomoji';
+    try {
+      const m = modulTampilan || await siapTampilan;
+      renderer = m?.buatKaomoji?.(MOODS) || null;
+    } catch {}
+    note('Mode Chibi gagal dimuat: ' + e.message + '; kembali ke Kaomoji.');
   }
+  if (g !== modeGen) return;
   S.mode = nama;
   localStorage.setItem('mode2', nama);
   $('panelgaya').hidden = nama !== 'chibi';
   for (const b of $('mode').children) b.classList.toggle('aktif', b.dataset.mode === nama);
 }
 for (const b of $('mode').children) if (b.dataset.mode) b.onclick = () => pilihMode(b.dataset.mode);
+siapTampilan = import('/tampilan.js').then(m => modulTampilan = m).catch(e => { note('Modul tampilan gagal dimuat: ' + e.message); return null; });
 pilihMode(localStorage.getItem('mode2') === 'kaomoji' ? 'kaomoji' : 'chibi');
 
 function draw(t){
   const w = cv.width = cv.clientWidth, h = cv.height = cv.clientHeight;
   const name = mood(t);
-  if (name !== cur) { prev = cur; cur = name; since = t; }
   // orang jarang sampai ke tepi gambar, jadi arahnya diperkuat lalu dibatasi
   const batas = v => Math.max(-1, Math.min(1, v));
   const tidur = !S.awake;
@@ -898,27 +907,18 @@ function draw(t){
   const ty = !tidur && S.face ? batas(S.face.y*1.7) : 0;
   ex += (tx-ex)*.1; ey += (ty-ey)*.1;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  // ganti ekspresi dengan pudar silang; kedipan dibuat langsung
-  const k = /kedip/.test(cur + prev) ? 1 : Math.min(1, (t - since)/350);
-  if (S.mode === 'chibi' && chibi) chibi.gambar(g, w, h, {mood: cur, t, ex, ey, mulut: bukaMulut(t), gaya: gayaChibi});
-  else {
-    if (k < 1) paint(prev, t, 1-k, w, h);
-    paint(cur, t, k, w, h);
+  try {
+    renderer?.gambar?.(g, w, h, {mood: name, t, ex, ey, mulut: bukaMulut(t), gaya: gayaChibi});
+  } catch (e) {
+    try { renderer?.hentikan?.(); } catch {}
+    renderer = null;
+    if (!draw._galat) { draw._galat = true; note('Tampilan gagal: ' + e.message + '; percakapan tetap berjalan.'); }
+    try { renderer = modulTampilan?.buatKaomoji?.(MOODS) || null; } catch {}
   }
-  const m = MOODS[cur];
-  g.fillStyle = g.shadowColor = m.c; g.shadowBlur = 8;
-  font(Math.min(w,h)*.04);
-  for (let i = 0; i < 5; i++) {
-    const p = (t/11000 + i/5) % 1;
-    g.globalAlpha = Math.sin(p*Math.PI)*.55*k;
-    g.fillText(m.deco || '✧', w*(.14 + .72*((i*.37) % 1)) + Math.sin(t/1800 + i)*14, h*(.82 - .62*p));
-  }
-  g.globalAlpha = 1;
   M.wajah++;
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
-setInterval(see, 150);
 import('/monitor.js').then(m => m.mulaiMonitor($('monitor'), M, video));
 
 /* ---------- pengaturan otak ---------- */
@@ -963,74 +963,274 @@ import('/otak.js').then(m => {
 });
 function tampilOtakAktif(){
   let isi;
-  if (cfg && otak?.siap(cfg)) isi = 'Otak: ' + otak.PENYEDIA[cfg.penyedia].nama.replace(/ \(.*\)/, '') + (cfg.model ? ' · ' + cfg.model : '');
+  if (cfg && otak?.siap(cfg)) {
+    isi = 'Otak: ' + otak.PENYEDIA[cfg.penyedia].nama.replace(/ \(.*\)/, '') + (cfg.model ? ' · ' + cfg.model : '');
+    if (!boleh('teks', 'cloud')) isi += ' (cloud teks dimatikan izin)';
+  }
   else if (S.model) isi = 'Otak: Ollama · ' + S.model;
   else isi = 'Otak: belum ada (balasan sederhana)';
   $('otakaktif').textContent = isi;
 }
 
+/* ---------- perasaan ---------- */
+function tampilRasa(){
+  if (!perasaan || !rasa) return;
+  rasaAktif = perasaan.pulih(rasa);
+  const k = perasaan.dominan(rasaAktif), previous = rasa.riwayat.at(-2)?.nilai || perasaan.DASAR;
+  $('rasadominan').textContent = 'Simulasi: ' + k + ' ' + rasaAktif.nilai[k] + '%';
+  const rows = perasaan.DIMENSI.map(key => {
+    const row = document.createElement('div'), label = document.createElement('span'), meter = document.createElement('meter'), value = document.createElement('strong');
+    label.textContent = key; meter.min = 0; meter.max = 100; meter.value = rasaAktif.nilai[key]; meter.setAttribute('aria-label', key);
+    const delta = rasaAktif.nilai[key] - previous[key];
+    value.textContent = meter.value + '%' + (delta ? ' (' + (delta > 0 ? '+' : '') + delta + ')' : '');
+    row.append(label, meter, value); return row;
+  });
+  $('rasagrafik').replaceChildren(...rows);
+  $('rasanarasi').textContent = 'Narasi karakter (fiksi): ' + perasaan.konteks(rasa).narasi;
+  $('rasariwayat').replaceChildren(...rasa.riwayat.slice(-8).reverse().map(entry => {
+    const li = document.createElement('li'), top = perasaan.dominan(entry);
+    li.textContent = new Date(entry.waktu).toLocaleTimeString('id-ID') + ' · ' + top + ' ' + entry.nilai[top] + '% · intensitas ' + entry.intensitas + '% · ' + entry.alasan + '. ' + entry.narasi;
+    return li;
+  }));
+}
+function muatRasa(){
+  if (!perasaan) return;
+  rasa = ingatan?.keadaan()?.emosi || perasaan.awal();
+  $('rasareaktivitas').value = rasa.reaktivitas; $('rasainersia').value = rasa.inersia;
+  $('rasareaktivitasv').textContent = Number(rasa.reaktivitas).toFixed(2); $('rasainersiav').textContent = Number(rasa.inersia).toFixed(2);
+  tampilRasa();
+}
+function urutkanRasa(aksi){
+  const job = antreanRasa.then(aksi);
+  antreanRasa = job.catch(() => {});
+  return job;
+}
+function ubahRasa(teks, isyarat = null){
+  return urutkanRasa(async () => {
+    if (!perasaan) return;
+    rasa = perasaan.ubah(rasa, teks, isyarat);
+    tampilRasa();
+    if (!ingatan?.siap()) { $('rasastatus').textContent = 'Emosi sementara; SQLite tidak tersedia.'; return; }
+    if (!boleh('simpan')) { $('rasastatus').textContent = 'Emosi sementara; izin menyimpan lokal dimatikan.'; return; }
+    try { await ingatan.simpanEmosi(rasa); $('rasastatus').textContent = 'Emosi dan jejaknya tersimpan di SQLite.'; }
+    catch (e) { $('rasastatus').textContent = 'Emosi belum tersimpan: ' + e.message; }
+  });
+}
+for (const id of ['rasareaktivitas', 'rasainersia']) $(id).oninput = () => $(id + 'v').textContent = Number($(id).value).toFixed(2);
+$('rasasimpan').onclick = () => {
+  const reaktivitas = Number($('rasareaktivitas').value), inersia = Number($('rasainersia').value);
+  return urutkanRasa(async () => {
+    try {
+      await ingatan.simpanEmosi({...perasaan.pulih(rasa), reaktivitas, inersia, waktu: Date.now()});
+      muatRasa(); $('rasastatus').textContent = 'Dinamika emosi tersimpan.';
+    } catch (e) { $('rasastatus').textContent = 'Dinamika belum tersimpan: ' + e.message; }
+  });
+};
+$('rasareset').onclick = () => {
+  if (!confirm('Pulihkan hanya emosi dan hapus jejak emosi? Memori percakapan tetap disimpan.')) return;
+  return urutkanRasa(async () => {
+    try { await ingatan.resetEmosi(); muatRasa(); $('rasastatus').textContent = 'Emosi dipulihkan; jejak emosi dihapus.'; }
+    catch (e) { $('rasastatus').textContent = 'Pemulihan gagal: ' + e.message; }
+  });
+};
+setInterval(tampilRasa, 30000);
+$('text').oninput = e => {
+  if (!perasaan) return;
+  const level = perasaan.intensitas(e.target.value);
+  $('pesanintensitas').textContent = e.target.value.trim() ? 'Intensitas pesan (perkiraan): ' + level.label + ' ' + level.skor + '%' : '';
+};
+
 /* ---------- memori ---------- */
+const memoStatus = (s, gagal) => { $('memostatus').textContent = s; $('memostatus').className = gagal ? 'gagal' : ''; };
+function aksiMemori(aksi, pesan){
+  return urutkanRasa(async () => {
+    try {
+      await aksi();
+      tampilMemori(); tampilModelPengguna(); muatRasa();
+      memoStatus(pesan);
+    } catch (e) { memoStatus('Gagal menyimpan: ' + e.message, true); }
+  });
+}
 function tampilMemori(){
-  if (!ingatan) return;
+  if (!ingatan?.siap()) return;
   const j = ingatan.jumlah();
-  $('memoinfo').textContent = j.fakta + ' catatan · ' + j.pesan + ' pesan tersimpan di browser ini.';
+  $('memoinfo').textContent = j.fakta + ' catatan · ' + j.pesan + ' pesan tersimpan di SQLite lokal.';
   const box = $('memofakta');
   box.textContent = '';
   ingatan.fakta().forEach((f, i) => {
     const baris = document.createElement('div'), teks = document.createElement('span'), hapus = document.createElement('button');
     teks.textContent = f;
-    hapus.textContent = '×';
-    hapus.title = 'Hapus catatan';
-    hapus.onclick = () => { ingatan.hapusFakta(i); tampilMemori(); memoStatus('Catatan dihapus.'); };
-    baris.append(teks, hapus);
-    box.append(baris);
+    hapus.textContent = '×'; hapus.title = 'Hapus catatan';
+    hapus.onclick = () => aksiMemori(() => ingatan.hapusFakta(i), 'Catatan dihapus.');
+    baris.append(teks, hapus); box.append(baris);
   });
 }
-const memoStatus = (s, gagal) => { $('memostatus').textContent = s; $('memostatus').className = gagal ? 'gagal' : ''; };
-import('/ingatan.js').then(m => {
-  ingatan = m;
-  ingatan.muat();
+function tampilModelPengguna(){
+  const s = ingatan?.keadaan();
+  if (!s) return;
+  $('izinagent').checked = s.izin.agent; $('izinproaktif').checked = s.izin.proaktif;
+  $('prefdaftar').textContent = Object.entries(s.preferensi).map(([k,v]) => k + ': ' + v).join('\n');
+  $('pengalaman').textContent = s.pengalaman.slice(-5).join('\n\n');
+  $('profilpengguna').textContent = profilPengguna ? '30 hari: ' + profilPengguna.interaksi + ' pesan pengguna, ' + profilPengguna.hariAktif + ' hari aktif. Jam interaksi terbanyak: ' + profilPengguna.jamAktif.map(([h,n]) => h + ':00 (' + n + ')').join(', ') + '. Statistik, bukan diagnosis atau tebakan kepribadian.' : '';
+}
+function persetujuanTool(name, args, signal){
+  signal.throwIfAborted();
+  return new Promise(resolve => {
+    const dialog = $('toolizin');
+    const selesai = diterima => {
+      signal.removeEventListener('abort', batal);
+      dialog.oncancel = null;
+      $('toolsetuju').onclick = $('tooltolak').onclick = null;
+      if (dialog.open) dialog.close();
+      resolve(diterima);
+    };
+    const batal = () => selesai(false);
+    $('toolrincian').textContent = name + '\n' + JSON.stringify(args, null, 2);
+    $('toolsetuju').onclick = () => selesai(true);
+    $('tooltolak').onclick = batal;
+    dialog.oncancel = e => { e.preventDefault(); batal(); };
+    signal.addEventListener('abort', batal, {once: true});
+    dialog.showModal();
+  });
+}
+for (const e of document.querySelectorAll('#panelmemo input,#panelmemo button,#panelagent input,#panelagent button,#panelagent textarea,#panelrasa input,#panelrasa button')) e.disabled = true;
+Promise.all([import('/ingatan.js'), import('/agent.js'), import('/perasaan.js')]).then(async ([m, a, p]) => {
+  ingatan = m; agent = a; perasaan = p; rasa = p.awal(); tampilRasa();
+  await ingatan.muat();
+  muatRasa();
   S.history = ingatan.riwayat();
-  tampilMemori();
-  $('memotambah').onkeydown = e => {
-    if (e.key !== 'Enter') return;
+  riwayatChat = ingatan.keadaan().riwayat; tampilChat(); $('chat').scrollTop = $('chat').scrollHeight;
+  profilPengguna = await ingatan.profil();
+  for (const e of document.querySelectorAll('#panelmemo input,#panelmemo button,#panelagent input,#panelagent button,#panelagent textarea,#panelrasa input,#panelrasa button')) e.disabled = false;
+  const persona = ingatan.keadaan().persona;
+  $('personanama').value = persona.nama; $('personasifat').value = persona.sifat;
+  tampilMemori(); tampilModelPengguna();
+  $('memotambah').onkeydown = async e => {
+    if (e.key !== 'Enter' || !e.target.value.trim()) return;
     const teks = e.target.value;
-    if (!teks.trim()) return;
-    const ditambah = ingatan.tambahFakta(teks);
-    e.target.value = '';
-    tampilMemori();
-    memoStatus(ditambah ? 'Catatan ditambahkan.' : 'Catatan itu sudah ada.', !ditambah);
+    await aksiMemori(async () => { await ingatan.tambahFakta(teks); e.target.value = ''; }, 'Catatan tersimpan di SQLite.');
   };
-  $('memoekspor').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([ingatan.ekspor()], {type: 'application/json'}));
-    a.download = 'ringly-memori-' + new Date().toISOString().slice(0, 10) + '.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
-    memoStatus('Memori diekspor sebagai file JSON.');
-  };
+  $('memoekspor').onclick = () => urutkanRasa(async () => {
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([await ingatan.ekspor()], {type: 'application/json'}));
+      a.download = 'ringly-memori-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      memoStatus('Memori diekspor; file berisi data pribadi, tanpa API key atau izin agent.');
+    } catch (e) { memoStatus('Ekspor gagal: ' + e.message, true); }
+  });
   $('memoimpor').onclick = () => $('memofile').click();
   $('memofile').onchange = async e => {
-    const file = e.target.files[0];
-    e.target.value = '';
+    const file = e.target.files[0]; e.target.value = '';
     if (!file) return;
-    const j = ingatan.jumlah();
-    if ((j.fakta || j.pesan) && !confirm('Impor akan mengganti seluruh memori saat ini (' + j.fakta + ' catatan, ' + j.pesan + ' pesan). Lanjutkan?')) return;
-    try {
-      const hasil = ingatan.impor(await file.text());
-      S.history = ingatan.riwayat();
-      tampilMemori();
-      memoStatus('Memori diimpor: ' + hasil.fakta + ' catatan, ' + hasil.pesan + ' pesan.');
-    } catch (err) { memoStatus('Gagal impor: ' + err.message, true); }
+    if (file.size > 64 * 1024 * 1024) return memoStatus('Batas file impor 64 MB.', true);
+    if (!confirm('Impor mengganti semua memori, emosi, preferensi, persona, pengalaman, dan tugas; izin dinonaktifkan. Lanjutkan?')) return;
+    hentikan();
+    await aksiMemori(async () => { await ingatan.impor(await file.text()); S.history = ingatan.riwayat();
+      riwayatChat = ingatan.keadaan().riwayat; tampilChat(); $('chat').scrollTop = $('chat').scrollHeight;
+      const p = ingatan.keadaan().persona; $('personanama').value = p.nama; $('personasifat').value = p.sifat;
+      profilPengguna = await ingatan.profil(); }, 'Memori berhasil diimpor.');
   };
-  $('memohapus').onclick = () => {
-    if (!confirm('Lupakan semua catatan dan riwayat obrolan Ringly? Tindakan ini tidak bisa dibatalkan.')) return;
-    ingatan.bersihkan();
-    S.history = [];
-    tampilMemori();
-    memoStatus('Semua memori dihapus.');
+  $('memohapus').onclick = async () => {
+    if (!confirm('Hapus seluruh memori, emosi, preferensi, persona, pengalaman, aktivitas, dan tugas?')) return;
+    hentikan();
+    await aksiMemori(async () => { await ingatan.bersihkan(); S.history = []; riwayatChat = []; tampilChat(); profilPengguna = await ingatan.profil();
+      $('personanama').value = 'Ringly'; $('personasifat').value = ingatan.keadaan().persona.sifat; $('agenthasil').textContent = ''; }, 'Seluruh memori dihapus, izin dinonaktifkan.');
   };
-});
+  for (const id of ['izinagent', 'izinproaktif']) $(id).onchange = () => {
+    const agentIzin = $('izinagent').checked, proaktif = $('izinproaktif').checked;
+    if (!agentIzin && (S.busy || S.talking)) hentikan();
+    aksiMemori(() => ingatan.izin(agentIzin, proaktif), 'Izin lokal diperbarui.');
+  };
+  $('personasimpan').onclick = () => aksiMemori(() => ingatan.persona($('personanama').value, $('personasifat').value), 'Persona tersimpan.');
+  $('prefsimpan').onclick = () => aksiMemori(() => ingatan.preferensi($('prefkey').value, $('prefvalue').value), 'Preferensi eksplisit tersimpan.');
+  $('ringkasansimpan').onclick = () => aksiMemori(() => ingatan.pengalaman($('ringkasan').value), 'Ringkasan pengalaman tersimpan.');
+}).catch(e => {
+  $('agentstatus').textContent = 'SQLite/agent tidak tersedia; jalankan lewat Mulai.bat dengan Python 3.10+.';
+  memoStatus('Memori belum tersedia: ' + e.message, true);
+  $('rasastatus').textContent = 'Emosi sementara; SQLite belum tersedia.';
+}).finally(() => { memoriSiap = true; });
+
+const siapPengamatan = import('/pengamatan.js').then(m => {
+  modulPengamatan = m;
+  return m;
+}).catch(e => { note('Modul pengamatan gagal dimuat: ' + e.message); return null; });
+
+siapPercakapan = import('/percakapan.js').then(m => {
+  percakapan = m.buatPercakapan({
+    S, M, $, note, say, feel, setEmo, tunda, speak, listen, ubahRasa, simpleReply,
+    suasanaOtak, konteksMultimodal, konteksOtak, bingkai, bisaCloudKamera, persetujuanTool,
+    catatRiwayat, tampilMemori, tampilModelPengguna, memoStatus, micState,
+    mulaiBicara, selesaiBicara, antreanTeks, ucapkan, potongKalimat,
+    hentikanSuara: () => { speechSynthesis.cancel(); stopAudio(); },
+    otak: () => otak, cfg: () => cfg, ingatan: () => ingatan, agent: () => agent,
+    perasaan: () => perasaan, rasaAktif: () => rasaAktif, boleh,
+    siapMemori: () => memoriSiap,
+    giliran: () => turn, giliranBaru: () => ++turn,
+    perbaruiProfil: async () => { if (ingatan?.siap()) profilPengguna = await ingatan.profil().catch(() => profilPengguna); },
+  });
+  return percakapan;
+}).catch(e => { note('Modul percakapan gagal dimuat: ' + e.message); return null; });
+
+/* ---------- izin data dan sensor ---------- */
+const izinUI = [['izinkamera', 'kamera'], ['izinmikrofon', 'mikrofon'], ['izinsimpan', 'simpan'],
+  ['izincloudteks', 'cloudTeks'], ['izincloudkamera', 'cloudKamera']];
+function tampilIzin(){
+  if (!kebijakan) return;
+  const nilai = kebijakan.semua();
+  for (const [id, kunci] of izinUI) { const el = $(id); if (el) el.checked = !!nilai[kunci]; }
+  $('izinstatus').textContent = 'Izin aktif: ' + (Object.entries(nilai).filter(([, v]) => v).map(([k]) => k).join(', ') || 'tidak ada');
+  tampilOtakAktif();
+}
+async function terapkanIzin(kunci, nilai){
+  if (!kebijakan) return;
+  kebijakan.ubah({[kunci]: nilai});
+  if (kunci === 'kamera' && !nilai) {
+    kamera?.matikan(); mata = null; S.stream = null; S.detector = null; S.sight = null; S.sightAt = 0; S.face = null;
+    $('seen').textContent = 'Kamera dimatikan oleh izin'; $('rinci').textContent = ''; $('ulangkamera').hidden = true;
+    if (S.busy && S.kameraDiCloud) {
+      hentikan();
+      note('Izin kamera dicabut; permintaan kamera yang berjalan dihentikan.');
+    }
+  }
+  if (kunci === 'mikrofon' && !nilai) {
+    mikrofon?.matikan();
+    S.listening = false; S.capturing = false; S.transcribing = false; S.ucapan = null; S.ucapanAt = 0; S.pengamatanSuara = null;
+    $('ulangmik').hidden = true;
+    note('Mikrofon dimatikan oleh izin.');
+    micState();
+  }
+  if ((kunci === 'cloudTeks' || kunci === 'cloudKamera') && !nilai && (S.busy || S.talking)) {
+    hentikan();
+    note('Izin cloud dicabut; permintaan yang berjalan dihentikan.');
+  }
+  if (kunci === 'simpan' && !nilai) note('Izin menyimpan lokal dicabut; obrolan berjalan sementara tanpa menulis ke SQLite.');
+  if (kunci === 'simpan' && nilai) note('Izin menyimpan lokal aktif kembali.');
+  if (kunci === 'kamera' && nilai && S.awake) cobaKamera();
+  if (kunci === 'mikrofon' && nilai && S.awake) { note('Mikrofon diaktifkan kembali.'); startHearing(); }
+  tampilIzin();
+}
+const siapKebijakan = import('/kebijakan.js').then(m => {
+  kebijakan = m; m.muatUlang(); tampilIzin();
+  for (const [id, kunci] of izinUI) $(id).onchange = () => terapkanIzin(kunci, $(id).checked);
+  return m;
+}).catch(e => { $('izinstatus').textContent = 'Modul izin gagal dimuat: ' + e.message; return null; });
+siapIndera = import('/indera.js').then(async m => {
+  await siapKebijakan;
+  kamera = m.buatKamera({video, kanvas: $('view'), state: S, boleh,
+    saatPengamatan: (hasil, ringkasan, ms) => {
+      M.deteksi++; M.deteksiMs = ms;
+      $('seen').textContent = 'Ringly: ' + kamera.modul.kalimat(ringkasan);
+      $('rinci').textContent = kamera.modul.rinci(hasil);
+      $('ulangkamera').hidden = true;
+      react(ringkasan);
+    },
+    saatStatus: pesan => { $('seen').textContent = pesan; if (/gagal|macet/.test(pesan)) $('ulangkamera').hidden = false; }});
+  mikrofon = m.buatMikrofon({state: S, el: $, boleh, catat, dengar: (t, obs) => hear(t, obs),
+    berubah: () => { micState(); $('ulangmik').hidden = !(S.awake && S.micError); },
+    note: t => { note(t); if (/^(STT: |Mikrofon: )|STT lokal gagal/.test(t)) $('ulangmik').hidden = false; }});
+  return m;
+}).catch(e => { note('Modul sensor gagal dimuat: ' + e.message); return null; });
 
 /* ---------- tab samping ---------- */
 function pilihTab(nama){
@@ -1060,6 +1260,9 @@ function bereaksi(zona){
   const now = Date.now();
   if (!S.awake) return note('Bangunkan Ringly dulu');
   S.lastSeen = S.lastHeard = now;
+  if (now - rasaSentuhTerakhir >= 2000 && ['kepala', 'elus', 'pipi', 'tangan', 'jaga'].includes(zona)) {
+    rasaSentuhTerakhir = now; ubahRasa('', zona);
+  }
   if (now < menjauhSampai) { lepaskan(); return setEmo('jaga', menjauhSampai - now); }
   if (zona === 'jaga') {
     // area pribadi: selalu ditolak, dan kalau diulang Ringly berhenti merespons sebentar
@@ -1075,20 +1278,17 @@ function bereaksi(zona){
   if (zona !== 'kepala' && now > bicaraSentuh && !S.talking && !S.busy) { bicaraSentuh = now + 5000; speak(pick(kalimat), suasana); }
 }
 function cari(x, y){
-  if (S.mode === 'chibi') return chibi?.kena(x, y);
-  // mode Kaomoji hanya punya wajah
-  const dx = x - cv.clientWidth/2 - ex*cv.clientWidth*.13, dy = y - cv.clientHeight*.45 - ey*cv.clientHeight*.11;
-  if (Math.abs(dx) > cv.clientWidth*.33 || Math.abs(dy) > cv.clientHeight*.15) return null;
-  return {zona: dy < -cv.clientHeight*.035 ? 'kepala' : Math.abs(dx) > cv.clientWidth*.14 ? 'pipi' : 'hidung'};
+  if (!renderer?.kena) return null;
+  return S.mode === 'chibi' ? renderer.kena(x, y) : renderer.kena(x, y, cv.clientWidth, cv.clientHeight, ex, ey);
 }
-function lepaskan(){ sentuhan = null; chibi?.lepas(); cv.style.cursor = ''; }
+function lepaskan(){ sentuhan = null; renderer?.lepas?.(); cv.style.cursor = ''; }
 cv.style.touchAction = 'none';
 cv.onpointerdown = e => {
   const hit = cari(e.offsetX, e.offsetY);
   if (!hit) return;
   cv.setPointerCapture(e.pointerId);
   sentuhan = {...hit, x: e.offsetX, y: e.offsetY, jarak: 0};
-  if (S.awake) chibi?.pegang(hit, e.offsetX, e.offsetY);
+  if (S.awake) renderer?.pegang?.(hit, e.offsetX, e.offsetY);
   bereaksi(hit.zona);
 };
 cv.onpointermove = e => {
@@ -1096,7 +1296,7 @@ cv.onpointermove = e => {
   cv.style.cursor = 'grabbing';
   sentuhan.jarak += Math.hypot(e.offsetX - sentuhan.x, e.offsetY - sentuhan.y);
   sentuhan.x = e.offsetX; sentuhan.y = e.offsetY;
-  if (S.awake) chibi?.pegang(sentuhan, e.offsetX, e.offsetY);
+  if (S.awake) renderer?.pegang?.(sentuhan, e.offsetX, e.offsetY);
   // menggosok kepala dihitung sebagai elusan
   if (sentuhan.zona === 'kepala' && sentuhan.jarak > 90) bereaksi('elus');
 };
@@ -1106,6 +1306,8 @@ cv.onpointerup = cv.onpointercancel = lepaskan;
 $('start').onclick = async () => {
   if (S.awake) return;
   S.awake = true;
+  jedaTerakhir = proaktifTerakhir = Date.now();
+  if (ingatan?.siap()) ingatan.aktivitas('sesi', 'Ringly dibangunkan').catch(e => memoStatus(e.message, true));
   document.body.classList.add('awake');
   loadSupertonic().catch(() => {});
   startHearing();
@@ -1114,9 +1316,11 @@ $('start').onclick = async () => {
   const brain = await findModel() ? 'otak: ' + S.model : 'otak: balasan sederhana (Ollama belum ada)';
   tampilOtakAktif();
   note(brain + ', memuat penglihatan...');
-  try { await openCamera(); note(brain + ', memuat model penglihatan...'); await loadDetector(); note(brain + ', penglihatan aktif'); }
-  catch (e) { note(brain + ', kamera/penglihatan gagal: ' + e.message); }
+  try { await openCamera(); note(brain + ', memuat model penglihatan...'); await loadDetector(); note(brain + ', penglihatan aktif'); $('ulangkamera').hidden = true; }
+  catch (e) { note(brain + ', kamera/penglihatan gagal: ' + e.message); $('ulangkamera').hidden = !boleh('kamera'); }
 };
+$('ulangkamera').onclick = () => cobaKamera();
+$('ulangmik').onclick = () => { S.micError = null; $('ulangmik').hidden = true; if (S.awake) startHearing(); };
 // sekali saja: buang tinggi suara lama supaya bawaan 1,3 berlaku
 if (!localStorage.getItem('pit13')) { localStorage.removeItem('pit'); localStorage.setItem('pit13','1'); }
 for (const [id, awal] of [['vol','1'],['pit','1.3'],['spd','1']]) {
@@ -1134,18 +1338,25 @@ $('try').onclick = () => speak('Hai, aku Ringly. Gimana harimu? Cerita dong, aku
 }
 $('stop').onclick = hentikan;
 $('view').onclick = () => document.body.classList.toggle('besar');
+function kirimPesan(){
+  const input = $('text'), t = input.value.trim();
+  if (!t) return;
+  if (!memoriSiap) return note('Tunggu pemuatan memori lokal.');
+  if (S.talking || S.busy) hentikan();
+  const jawaban = hear(t);
+  input.value = ''; $('pesanintensitas').textContent = ''; input.focus();
+  return jawaban;
+}
+$('kirim').onclick = kirimPesan;
 $('text').onkeydown = e => {
-  if (e.key !== 'Enter') return;
-  const t = e.target.value;
-  if (!t.trim()) return;
-  if (S.talking || S.busy) hentikan(); // mengetik menyela jawaban yang sedang berjalan
-  hear(t);
-  e.target.value = '';
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  return kirimPesan();
 };
 $('full').onclick = () => document.documentElement.requestFullscreen();
 addEventListener('keydown', e => {
   if (e.key === 'Escape') return hentikan();
-  if (e.key.toLowerCase() === 'h' && e.target.tagName !== 'INPUT') document.body.classList.toggle('hide');
+  if (e.key.toLowerCase() === 'h' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) && !e.target.isContentEditable) document.body.classList.toggle('hide');
 });
 </script>
 </body>

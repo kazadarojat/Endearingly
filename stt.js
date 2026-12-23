@@ -2,13 +2,16 @@
 const URL_STT = 'http://127.0.0.1:8766';
 const RATE = 16000, CHUNK = 2048, DETIK = CHUNK / RATE;
 
-export async function siap(tunggu = 60000) {
+export async function siap(tunggu = 60000, signal) {
   const batas = Date.now() + tunggu;
   do {
+    if (signal?.aborted) return false;
     try {
-      const r = await fetch(URL_STT + '/health', {signal: AbortSignal.timeout(2000)});
+      const sinyal = signal ? AbortSignal.any([signal, AbortSignal.timeout(2000)]) : AbortSignal.timeout(2000);
+      const r = await fetch(URL_STT + '/health', {signal: sinyal});
       if (r.ok) return true;          // 503 = model masih dimuat
     } catch { }                       // server mungkin belum selesai menyala
+    if (signal?.aborted) return false;
     await new Promise(r => setTimeout(r, 1000));
   } while (Date.now() < batas);
   return false;
