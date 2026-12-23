@@ -134,6 +134,17 @@
     </div>
     <p id="pesanintensitas"></p>
     <button id="stop" hidden>Hentikan (Esc)</button>
+    <details id="panelaktivitas" open>
+      <summary>Aktivitas pendampingan</summary>
+      <p id="aktivitasstatus">Aktivitas: Percakapan santai (berjalan)</p>
+      <button id="aktivitasdiam" type="button">Menemani diam</button>
+      <button id="aktivitasfokus" type="button">Sesi fokus</button>
+      <button id="aktivitasjeda" type="button">Jeda</button>
+      <button id="aktivitaslanjut" type="button">Lanjut</button>
+      <button id="aktivitassantai" type="button">Percakapan santai</button>
+      <button id="aktivitasberhenti" type="button">Hentikan aktivitas</button>
+      <p id="aktivitasinfo">Menemani diam dan sesi fokus tidak diisi ajakan proaktif. Berpindah aktivitas tidak menghapus riwayat percakapan.</p>
+    </details>
     <details id="panelmon">
       <summary>Monitor</summary>
       <div id="monitor"></div>
@@ -207,7 +218,11 @@
       <summary>Agent dan model pengguna</summary>
       <label>Agent <input id="izinagent" type="checkbox"></label>
       <label>Proaktif <input id="izinproaktif" type="checkbox"></label>
-      <p>Agent memakai API yang kamu pilih. Tools lokal saja; setiap rencana dan perubahan perlu persetujuan. Proaktif hanya saran, tanpa tools, maksimal satu tiap 5 menit.</p>
+      <label>Waktu tenang <input id="jamtenangaktif" type="checkbox"></label>
+      <label>Mulai <input id="jamtenangmulai" type="time" value="22:00"></label>
+      <label>Sampai <input id="jamtenangsampai" type="time" value="07:00"></label>
+      <label>Frekuensi proaktif <select id="frekuensiproaktif"><option value="rendah">Rendah (15 menit)</option><option value="normal" selected>Normal (5 menit)</option><option value="tinggi">Tinggi (2 menit)</option></select></label>
+      <p>Agent memakai API yang kamu pilih. Tools lokal saja; setiap rencana dan perubahan perlu persetujuan. Proaktif hanya saran, tanpa tools, tidak menginterupsi saat mengetik, berbicara, atau waktu tenang; tawaran yang ditolak tidak diulang dalam sesi ini.</p>
       <p id="agentstatus"></p>
       <div id="agenthasil"></div>
       <label>Nama persona <input id="personanama" maxlength="40" value="Ringly"></label>
@@ -243,7 +258,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const video = $('v'), cv = $('c'), g = cv.getContext('2d');
-const S = {awake:false, talking:false, busy:false, face:null, lastSeen:0, closeAt:0, stream:null, detector:null, sight:null, sightAt:0, pengamatanSuara:null, rec:null, history:[], model:null, surprisedUntil:0, happyUntil:0, emo:null, emoUntil:0, preview:null, lastHeard:Date.now()};
+const S = {awake:false, talking:false, busy:false, face:null, lastSeen:0, closeAt:0, stream:null, detector:null, sight:null, sightAt:0, pengamatanSuara:null, kondisiPengguna:null, aktivitas:null, fusiTerakhir:'', rec:null, history:[], model:null, surprisedUntil:0, happyUntil:0, emo:null, emoUntil:0, preview:null, lastHeard:Date.now()};
 const say = t => $('log').textContent = t;
 const note = t => $('status').textContent = t;
 
@@ -445,7 +460,14 @@ function selesaiBicara(emo, mine){
   S.loading = false;
   listen();
 }
+function amankanTeks(teks, suasana){
+  const mod = typeof pendamping !== 'undefined' ? pendamping : null;
+  if (!mod?.sikapAman) return teks;
+  const kondisi = S?.kondisiPengguna ? mod.konteksKondisi(S.kondisiPengguna) : null;
+  return mod.sikapAman(teks, suasana || (typeof rasaAktif !== 'undefined' ? rasaAktif : null), kondisi);
+}
 async function speak(text, suasana){
+  text = amankanTeks(text, suasana);
   say('Ringly: ' + text);
   const emo = suasana || perasaan?.ekspresi(rasaAktif) || feel(text), mine = ++turn;
   mulaiBicara(emo);
@@ -533,6 +555,10 @@ async function findModel(){
 let ingatan = null, agent = null, perasaan = null, rasa = null, rasaAktif = null, profilPengguna = null, memoriSiap = false;
 let antreanRasa = Promise.resolve(), rasaSentuhTerakhir = 0;
 let riwayatChat = [];
+let pendamping = null, siapPendamping = null;
+let pengaturanProaktif = {jamTenang: {aktif: false, mulai: '22:00', selesai: '07:00'}, frekuensi: 'normal'};
+let tawaranProaktifAktif = null;
+const tawaranProaktifDitolak = new Set();
 let kebijakan = null, kamera = null, mikrofon = null, modulTampilan = null, renderer = null, modulPengamatan = null;
 let siapIndera = null, siapTampilan = null;
 const boleh = (sumber, tujuan) => {
@@ -640,9 +666,20 @@ function konteksMultimodal(){
   const teksTerakhir = [...(S.history || [])].reverse().find(m => m?.role === 'user' && typeof m.content === 'string')?.content || null;
   const fusi = modul ? modul.gabungkanPengamatan({teks: teksTerakhir, kamera: obsKamera, suara: obsSuara,
     koreksi: S.koreksiPengguna || null, sekarang: now}) : null;
-  const state = ingatan?.keadaan();
+  let kondisi = S.kondisiPengguna;
+  if (pendamping && fusi) {
+    const kunciFusi = JSON.stringify(fusi);
+    if (S.fusiTerakhir !== kunciFusi) {
+      kondisi = pendamping.perbaruiKondisi(kondisi, fusi, now);
+      S.kondisiPengguna = kondisi; S.fusiTerakhir = kunciFusi;
+    }
+  }
+  const kondisiPengguna = pendamping ? pendamping.konteksKondisi(kondisi, now) : null;
+  const aktivitasPendampingan = pendamping && S.aktivitas ? pendamping.statusAktivitas(S.aktivitas, now) : null;
+  const stateMentah = ingatan?.keadaan();
+  const state = stateMentah && ingatan?.pengalamanRelevan ? {...stateMentah, pengalaman: ingatan.pengalamanRelevan(teksTerakhir)} : stateMentah;
   const emosi = perasaan?.konteks(rasa);
-  const konteks = {waktu: now, kamera: kameraKonteks, suara, fusi, percakapan: S.history, memori: state, profil: profilPengguna, emosi};
+  const konteks = {waktu: now, kamera: kameraKonteks, suara, fusi, kondisiPengguna, aktivitas: aktivitasPendampingan, percakapan: S.history, memori: state, profil: profilPengguna, emosi};
   return (typeof agent?.konteksGabungan === 'function' ? agent.konteksGabungan(konteks) : null) || konteks;
 }
 function konteksOtak(){ return JSON.stringify(konteksMultimodal()); }
@@ -654,6 +691,12 @@ function alirkanJawaban(emoAwal, mine){ return percakapan?.alirkanJawaban(emoAwa
 function jawabLokal(t){ return percakapan?.jawabLokal(t); }
 function jawabAgent(mine){ return percakapan?.jawabAgent(mine); }
 async function hear(t, pengamatan){
+  if (pendamping && tawaranProaktifAktif && pendamping.adalahPenolakan?.(t)) {
+    tawaranProaktifDitolak.add(tawaranProaktifAktif);
+    note('Tawaran proaktif ditolak; tidak diulang dalam sesi ini.');
+  }
+  tawaranProaktifAktif = null;
+  if (pendamping && S.aktivitas && typeof t === 'string' && t.trim()) S.aktivitas = pendamping.tambahKonteksAktivitas(S.aktivitas, t.trim());
   if (!percakapan && siapPercakapan) await siapPercakapan;
   return percakapan?.hear(t, pengamatan);
 }
@@ -709,32 +752,40 @@ function react(p){
     S.face = {x: 1 - 2*(b[0] + b[2]/2)/video.videoWidth, y: 2*(b[1] + b[3]/2)/video.videoHeight - 1, size: b[2]/video.videoWidth};
     const datang = now - S.lastSeen > 15000;
     S.lastSeen = now;
-    if (datang && bolehProaktif()) { S.happyUntil = now + 2500; return saranProaktif('wajah kembali terlihat', 'Hai, kamu kembali. Mau ngobrol?'); }
+    if (datang && bolehProaktif('wajah')) { S.happyUntil = now + 2500; return saranProaktif('wajah', 'wajah kembali terlihat', 'Hai, kamu kembali. Mau ngobrol?'); }
   } else if (now - S.lastSeen > 1000) S.face = null;
   if (!bolehProaktif()) return;
   const gerak = Array.isArray(p.gerak) ? p.gerak : [];
   const benda = Array.isArray(p.benda) ? p.benda : [];
-  if (tahan('jempol', gerak.includes('jempol'), 700, 20000)) return saranProaktif('gestur jempol', 'Wih, jempol! Makasih ya.');
-  if (tahan('peace', gerak.includes('peace'), 700, 20000)) return saranProaktif('gestur peace', 'Peace juga! Hehe.');
-  if (tahan('dadah', gerak.includes('tangan diangkat') || gerak.includes('telapak terbuka'), 900, 30000)) return saranProaktif('tangan diangkat', 'Hai juga! Aku lihat tanganmu.');
-  if (tahan('gelas', benda.includes('gelas'), 3000, 600000)) return saranProaktif('gelas terlihat', 'Lagi minum apa tuh?');
+  if (tahan('jempol', gerak.includes('jempol'), 700, 20000)) return saranProaktif('jempol', 'gestur jempol', 'Wih, jempol! Makasih ya.');
+  if (tahan('peace', gerak.includes('peace'), 700, 20000)) return saranProaktif('peace', 'gestur peace', 'Peace juga! Hehe.');
+  if (tahan('dadah', gerak.includes('tangan diangkat') || gerak.includes('telapak terbuka'), 900, 30000)) return saranProaktif('dadah', 'tangan diangkat', 'Hai juga! Aku lihat tanganmu.');
+  if (tahan('gelas', benda.includes('gelas'), 3000, 600000)) return saranProaktif('gelas', 'gelas terlihat', 'Lagi minum apa tuh?');
 }
 let proaktifTerakhir = Date.now(), jedaTerakhir = Date.now();
-function bolehProaktif(){
+function bolehProaktif(tawaran = null){
+  if (pendamping && S.aktivitas && !pendamping.bolehMengajakBicara(S.aktivitas, Date.now())) return false;
+  const p = pengaturanProaktif || {};
   return !!agent?.bolehProaktif({izin: !!ingatan?.keadaan()?.izin.proaktif, awake: S.awake, busy: S.busy,
-    talking: S.talking, hidden: document.hidden || !!$('text').value.trim(), terakhir: proaktifTerakhir});
+    talking: S.talking, hidden: document.hidden || !!$('text').value.trim(),
+    mengetik: document.activeElement === $('text'),
+    berbicara: !!(S.capturing || S.transcribing || Date.now() - (S.lastHeard || 0) < 3000),
+    jamTenang: p.jamTenang, frekuensi: p.frekuensi, tawaran, ditolak: tawaranProaktifDitolak,
+    terakhir: proaktifTerakhir});
 }
-function saranProaktif(alasan, teks){
-  if (!bolehProaktif()) return;
+function saranProaktif(kunci, alasan, teks){
+  if (!kunci || tawaranProaktifDitolak.has(kunci) || !bolehProaktif(kunci)) return false;
   proaktifTerakhir = Date.now();
+  tawaranProaktifAktif = kunci;
   note('Saran proaktif: ' + alasan + '. Matikan di Pengaturan jika tidak diinginkan.');
   ingatan.aktivitas('proaktif', alasan).catch(e => memoStatus('Aktivitas belum tersimpan: ' + e.message, true));
   speak(teks);
+  return true;
 }
 setInterval(() => {
-  if (bolehProaktif() && Date.now() - jedaTerakhir >= 45 * 60000) {
+  if (bolehProaktif('jeda') && Date.now() - jedaTerakhir >= 45 * 60000) {
     jedaTerakhir = Date.now();
-    saranProaktif('sesi aktif 45 menit', 'Kita sudah lama di sini. Mau ambil jeda sebentar?');
+    saranProaktif('jeda', 'sesi aktif 45 menit', 'Kita sudah lama di sini. Mau ambil jeda sebentar?');
   }
 }, 30000);
 /* ---------- wajah kaomoji ---------- */
@@ -1129,12 +1180,13 @@ Promise.all([import('/ingatan.js'), import('/agent.js'), import('/perasaan.js')]
     await aksiMemori(async () => { await ingatan.impor(await file.text()); S.history = ingatan.riwayat();
       riwayatChat = ingatan.keadaan().riwayat; tampilChat(); $('chat').scrollTop = $('chat').scrollHeight;
       const p = ingatan.keadaan().persona; $('personanama').value = p.nama; $('personasifat').value = p.sifat;
-      profilPengguna = await ingatan.profil(); }, 'Memori berhasil diimpor.');
+      profilPengguna = await ingatan.profil(); S.kondisiPengguna = pendamping?.kondisiAwal?.() || null; S.fusiTerakhir = ''; }, 'Memori berhasil diimpor.');
   };
   $('memohapus').onclick = async () => {
     if (!confirm('Hapus seluruh memori, emosi, preferensi, persona, pengalaman, aktivitas, dan tugas?')) return;
     hentikan();
     await aksiMemori(async () => { await ingatan.bersihkan(); S.history = []; riwayatChat = []; tampilChat(); profilPengguna = await ingatan.profil();
+      S.kondisiPengguna = pendamping?.kondisiAwal?.() || null; S.fusiTerakhir = '';
       $('personanama').value = 'Ringly'; $('personasifat').value = ingatan.keadaan().persona.sifat; $('agenthasil').textContent = ''; }, 'Seluruh memori dihapus, izin dinonaktifkan.');
   };
   for (const id of ['izinagent', 'izinproaktif']) $(id).onchange = () => {
@@ -1151,6 +1203,67 @@ Promise.all([import('/ingatan.js'), import('/agent.js'), import('/perasaan.js')]
   $('rasastatus').textContent = 'Emosi sementara; SQLite belum tersedia.';
 }).finally(() => { memoriSiap = true; });
 
+function muatPengaturanProaktif(){
+  let j = {};
+  try { j = JSON.parse(localStorage.getItem('proaktif1') || '{}') || {}; } catch {}
+  const jt = j.jamTenang || {}, waktu = v => /^\d{2}:\d{2}$/.test(String(v || '')) ? v : null;
+  pengaturanProaktif = {jamTenang: {aktif: !!jt.aktif, mulai: waktu(jt.mulai) || '22:00', selesai: waktu(jt.selesai) || '07:00'},
+    frekuensi: ['rendah', 'normal', 'tinggi'].includes(j.frekuensi) ? j.frekuensi : 'normal'};
+  const el = id => $(id);
+  if (el('jamtenangaktif')) el('jamtenangaktif').checked = pengaturanProaktif.jamTenang.aktif;
+  if (el('jamtenangmulai')) el('jamtenangmulai').value = pengaturanProaktif.jamTenang.mulai;
+  if (el('jamtenangsampai')) el('jamtenangsampai').value = pengaturanProaktif.jamTenang.selesai;
+  if (el('frekuensiproaktif')) el('frekuensiproaktif').value = pengaturanProaktif.frekuensi;
+}
+function bacaPengaturanProaktif(){
+  const frek = $('frekuensiproaktif')?.value;
+  pengaturanProaktif = {jamTenang: {aktif: !!$('jamtenangaktif')?.checked,
+    mulai: $('jamtenangmulai')?.value || '22:00', selesai: $('jamtenangsampai')?.value || '07:00'},
+    frekuensi: ['rendah', 'normal', 'tinggi'].includes(frek) ? frek : 'normal'};
+  try { localStorage.setItem('proaktif1', JSON.stringify(pengaturanProaktif)); } catch {}
+}
+function renderAktivitas(){
+  if (!pendamping || !S.aktivitas) return;
+  const st = pendamping.statusAktivitas(S.aktivitas);
+  const menit = Math.floor(st.durasiMs / 60000), detik = Math.floor((st.durasiMs % 60000) / 1000);
+  $('aktivitasstatus').textContent = 'Aktivitas: ' + st.label + ' · ' + st.status + ' · ' + menit + 'm ' + detik + 's';
+  $('aktivitasinfo').textContent = st.jenis === 'diam' && st.status === 'berjalan'
+    ? 'Mode diam: tidak ada ajakan proaktif selama sesi berjalan.'
+    : st.jenis === 'fokus' && st.status === 'berjalan'
+    ? 'Sesi fokus berjalan: proaktif tidak menginterupsi. Bisa dijeda atau dihentikan.'
+    : 'Riwayat aktivitas: ' + (st.riwayat.length ? st.riwayat.map(r => pendamping.AKTIVITAS[r.jenis]?.label || r.jenis).join(' → ') : 'belum ada pergantian') + '.';
+}
+function ubahAktivitas(fn, pesan){
+  if (!pendamping) return;
+  if (!S.aktivitas) S.aktivitas = pendamping.aktivitasAwal();
+  S.aktivitas = fn(S.aktivitas);
+  renderAktivitas();
+  note(pesan);
+  if (ingatan?.siap() && (typeof boleh !== 'function' || boleh('simpan'))) {
+    ingatan.aktivitas('sesi', pesan).catch(e => memoStatus('Aktivitas belum tersimpan: ' + e.message, true));
+  }
+}
+siapPendamping = import('/pendamping.js').then(m => {
+  pendamping = m;
+  if (!S.aktivitas) S.aktivitas = m.aktivitasAwal();
+  if (!S.kondisiPengguna) S.kondisiPengguna = m.kondisiAwal();
+  muatPengaturanProaktif();
+  renderAktivitas();
+  for (const [id, fn, pesan] of [
+    ['aktivitasdiam', s => m.mulaiAktivitas(s, 'diam'), 'Aktivitas: menemani diam.'],
+    ['aktivitasfokus', s => m.mulaiAktivitas(s, 'fokus'), 'Aktivitas: sesi fokus dimulai.'],
+    ['aktivitasjeda', s => m.jedaAktivitas(s), 'Aktivitas dijeda.'],
+    ['aktivitaslanjut', s => m.lanjutkanAktivitas(s), 'Aktivitas dilanjutkan.'],
+    ['aktivitassantai', s => m.mulaiAktivitas(s, 'santai'), 'Aktivitas: percakapan santai.'],
+    ['aktivitasberhenti', s => m.hentikanAktivitas(s), 'Aktivitas dihentikan.'],
+  ]) if ($(id)) $(id).onclick = () => ubahAktivitas(fn, pesan);
+  for (const id of ['jamtenangaktif', 'jamtenangmulai', 'jamtenangsampai', 'frekuensiproaktif']) {
+    if ($(id)) $(id).onchange = () => { bacaPengaturanProaktif(); note('Pengaturan proaktif diperbarui.'); };
+  }
+  setInterval(renderAktivitas, 1000);
+  return m;
+}).catch(e => { note('Modul pendamping gagal dimuat: ' + e.message); return null; });
+
 const siapPengamatan = import('/pengamatan.js').then(m => {
   modulPengamatan = m;
   return m;
@@ -1165,6 +1278,7 @@ siapPercakapan = import('/percakapan.js').then(m => {
     hentikanSuara: () => { speechSynthesis.cancel(); stopAudio(); },
     otak: () => otak, cfg: () => cfg, ingatan: () => ingatan, agent: () => agent,
     perasaan: () => perasaan, rasaAktif: () => rasaAktif, boleh,
+    sikapAman: amankanTeks,
     siapMemori: () => memoriSiap,
     giliran: () => turn, giliranBaru: () => ++turn,
     perbaruiProfil: async () => { if (ingatan?.siap()) profilPengguna = await ingatan.profil().catch(() => profilPengguna); },

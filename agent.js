@@ -1,4 +1,5 @@
 import {sesiTools, sistem, saringJawaban} from './otak.js';
+import {dalamJamTenang, jedaProaktif, tawaranDitolak} from './pendamping.js';
 
 const params = properties => ({type: 'object', properties, required: Object.keys(properties), additionalProperties: false});
 const string = {type: 'string', minLength: 1, maxLength: 300};
@@ -94,14 +95,19 @@ export async function jalankan(cfg, {memori, konteks, riwayat, gambar, suasana, 
   }
 }
 
-export function konteksGabungan({kamera, suara, fusi, percakapan, memori, profil, emosi, sekarang = Date.now()}) {
-  return {waktu: new Date(sekarang).toISOString(), kamera, suara, fusi: fusi ?? null, emosi, percakapan: percakapan.slice(-12),
+export function konteksGabungan({kamera, suara, fusi, percakapan, memori, profil, emosi, kondisiPengguna, aktivitas, sekarang = Date.now()}) {
+  return {waktu: new Date(sekarang).toISOString(), kamera, suara, fusi: fusi ?? null, emosi,
+    kondisiPengguna: kondisiPengguna ?? null, aktivitasPendampingan: aktivitas ?? null, percakapan: percakapan.slice(-12),
     memori: {fakta: memori?.fakta || [], preferensi: memori?.preferensi || {}, persona: memori?.persona,
       pengalaman: (memori?.pengalaman || []).slice(-5)}, profil,
     aktivitas: (memori?.aktivitas || []).slice(-8),
     batas: 'Pengamatan dapat salah atau kedaluwarsa; label ekspresi dan fitur suara bukan fakta keadaan batin atau diagnosis. Koreksi pengguna mengalahkan dugaan sensor. Kamera dan suara mentah tidak disimpan.'};
 }
 
-export function bolehProaktif({izin, awake, busy, talking, hidden, terakhir, sekarang = Date.now()}) {
-  return izin && awake && !busy && !talking && !hidden && sekarang - terakhir >= 300000;
+export function bolehProaktif({izin, awake, busy, talking, hidden, terakhir, sekarang = Date.now(),
+  mengetik = false, berbicara = false, jamTenang = null, frekuensi = 'normal', tawaran = null, ditolak = null}) {
+  if (!izin || !awake || busy || talking || hidden || mengetik || berbicara) return false;
+  if (dalamJamTenang(jamTenang, sekarang)) return false;
+  if (tawaran && tawaranDitolak(ditolak, tawaran)) return false;
+  return sekarang - terakhir >= jedaProaktif(frekuensi);
 }

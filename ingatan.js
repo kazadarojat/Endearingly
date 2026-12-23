@@ -2,7 +2,7 @@ import {boleh} from './kebijakan.js';
 
 let data = null, antrean = Promise.resolve();
 // Operasi tulis menghormati izin menyimpan; operasi baca, hapus, dan pengaturan izin tetap boleh.
-const OPERASI_TULIS = new Set(['message', 'fact_add', 'fact_delete', 'preference', 'persona', 'summary', 'emotion', 'activity', 'task_start', 'task_action', 'task_finish', 'import', 'migrate']);
+const OPERASI_TULIS = new Set(['message', 'fact_add', 'fact_delete', 'preference', 'preference_delete', 'persona', 'summary', 'emotion', 'activity', 'task_start', 'task_action', 'task_finish', 'import', 'migrate']);
 
 export async function lokal(op, args = {}) {
   const r = await fetch('/api/local', {method: 'POST', headers: {'content-type': 'application/json', 'X-Ringly-Local': '1'},
@@ -50,6 +50,7 @@ export const catatPesan = (role, content) => operasi('message', {role, content})
 export const tambahFakta = teks => operasi('fact_add', {teks});
 export const hapusFakta = i => operasi('fact_delete', {teks: data.fakta[i]});
 export const preferensi = (key, value) => operasi('preference', {key, value});
+export const hapusPreferensi = key => operasi('preference_delete', {key});
 export const persona = (nama, sifat) => operasi('persona', {nama, sifat});
 export const pengalaman = teks => operasi('summary', {teks});
 export const simpanEmosi = data => operasi('emotion', {data});
@@ -66,10 +67,21 @@ export async function bersihkan() {
   localStorage.removeItem('ingatan1');
 }
 
-export function konteks() {
+const KATA_UMUM = new Set(['yang', 'dan', 'aku', 'kamu', 'saya', 'itu', 'ini', 'ada', 'dengan', 'untuk', 'dari', 'pada', 'atau', 'juga', 'lagi', 'sudah', 'belum', 'tidak', 'nggak', 'gak', 'bukan', 'suka', 'mau', 'bisa', 'dalam', 'akan', 'nya', 'the', 'and', 'you', 'that', 'this']);
+export function pengalamanRelevan(query) {
+  const teks = typeof query === 'string' ? query.toLowerCase() : '';
+  const kata = [...new Set((teks.match(/[a-z0-9]+/g) || []).filter(k => k.length >= 3 && !KATA_UMUM.has(k)))];
+  const daftar = data?.pengalaman || [];
+  if (!kata.length) return [];
+  return daftar.map((isi, urutan) => {
+    const kecil = isi.toLowerCase();
+    return {isi, urutan, skor: kata.filter(k => kecil.includes(k)).length};
+  }).filter(x => x.skor > 0).sort((a, b) => b.skor - a.skor || b.urutan - a.urutan).slice(0, 3).map(x => x.isi);
+}
+export function konteks(query = '') {
   if (!data) return '';
   return JSON.stringify({fakta: data.fakta, preferensi: data.preferensi, persona: data.persona,
-    pengalaman: data.pengalaman.slice(-5), aktivitas: data.aktivitas.slice(-8)});
+    pengalaman: pengalamanRelevan(query), aktivitas: data.aktivitas.slice(-8)});
 }
 
 export async function ekspor() {

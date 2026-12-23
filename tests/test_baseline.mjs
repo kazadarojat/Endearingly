@@ -8,6 +8,7 @@ import {pemotong, tulisUcapan} from '../stt.js';
 import {buatMikrofon} from '../indera.js';
 import {buatPercakapan} from '../percakapan.js';
 import * as pengamatan from '../pengamatan.js';
+import * as pendamping from '../pendamping.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 function section(start, end) {
@@ -80,7 +81,7 @@ function runtime() {
       muatPenglihatan: async () => { throw new Error('Detector must not load without camera'); }},
     fakeMikrofon: {setupRecognition: () => false, lanjutDengar() {}, jedaBicara() {}, matikan() {},
       mulai: async () => {}},
-    buatPercakapan, __pengamatan: pengamatan,
+    buatPercakapan, __pengamatan: pengamatan, __pendamping: pendamping,
   };
   sandbox.$('svoice').value = 'F1';
   for (const id of ['spd', 'pit', 'vol']) sandbox.$(id).value = '1';
@@ -95,7 +96,7 @@ function runtime() {
     section('async function openCamera(', 'let mata = null'),
     section("$('start').onclick =", '// sekali saja:'),
   ]) vm.runInContext(source, context);
-  vm.runInContext('kebijakan = fakeKebijakan; kamera = fakeKamera; mikrofon = fakeMikrofon; modulPengamatan = __pengamatan;', context);
+  vm.runInContext('kebijakan = fakeKebijakan; kamera = fakeKamera; mikrofon = fakeMikrofon; modulPengamatan = __pengamatan; pendamping = __pendamping; S.aktivitas = pendamping.aktivitasAwal();', context);
   vm.runInContext(`percakapan = buatPercakapan({
     S, M, $, note, say, feel, setEmo, tunda, speak, listen, ubahRasa, simpleReply,
     suasanaOtak, konteksMultimodal, konteksOtak, bingkai, bisaCloudKamera, persetujuanTool,
@@ -540,8 +541,28 @@ test('M2 multimodal context honours freshness, sensor-off text companionship and
   assert.equal(vm.runInContext("simpleReply('kelihatan apa?')", lokal), 'Mataku belum siap.');
 });
 
-test('M1 cloud text permission off forces local fallback without calling provider', async () => {
-  const {sandbox, saved, state, flush} = runtime();
+test('M3 user condition stays temporary and activity context travels with the conversation', () => {
+  const {sandbox, state} = runtime();
+  const t = Date.now();
+  sandbox.S.history = [{role: 'user', content: 'Aku sedih banget'}];
+  sandbox.S.aktivitas = pendamping.mulaiAktivitas(pendamping.tambahKonteksAktivitas(pendamping.aktivitasAwal(t), 'obrolan kopi'), 'diam', t);
+  const k = sandbox.konteksMultimodal();
+  assert.equal(k.kondisiPengguna.dugaan, 'sedih');
+  assert.equal(k.kondisiPengguna.dinyatakanPengguna, true);
+  assert.equal(k.kondisiPengguna.sementara, true);
+  assert.equal(k.kondisiPengguna.pasti, false);
+  assert.match(k.kondisiPengguna.catatan, /bukan fakta permanen/i);
+  assert.equal(k.aktivitas.jenis, 'diam');
+  assert.equal(k.aktivitas.status, 'berjalan');
+  assert.deepEqual(k.aktivitas.konteks, ['obrolan kopi']);
+  assert.equal(Object.hasOwn(state, 'kondisiPengguna'), false);
+  const pindah = pendamping.mulaiAktivitas(sandbox.S.aktivitas, 'fokus', t + 60000);
+  assert.deepEqual(pindah.konteks, ['obrolan kopi']);
+  assert.equal(pindah.riwayat.length, 2);
+  assert.equal(pindah.riwayat.at(-1).jenis, 'diam');
+});
+
+test('M1 cloud text permission off forces local fallback without calling provider', async () => {  const {sandbox, saved, state, flush} = runtime();
   state.izinData.cloudTeks = false;
   sandbox.cfg = {gambar: false};
   let cloud = 0;

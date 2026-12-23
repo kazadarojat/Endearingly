@@ -51,19 +51,22 @@ export function buatPercakapan(e) {
         signal: ctl.signal,
         onTeks: (delta, total, emoBaru) => {
           if (emoBaru && emoBaru !== emo) { emo = emoBaru; e.setEmo(emo, 8000); }
-          e.say('Ringly: ' + total);
+          const rapikan = t => e.sikapAman ? e.sikapAman(t) : t;
+          e.say('Ringly: ' + rapikan(total));
           if (!delta) return;
           const [kalimat, tenda] = e.potongKalimat(sisa + delta, false);
           sisa = tenda;
-          if (kalimat.length) antrean.dorong(kalimat);
+          if (kalimat.length) antrean.dorong(Array.isArray(kalimat) ? kalimat.map(rapikan) : rapikan(kalimat));
         },
       });
       if (mine !== giliran()) { antrean.batal(); return; }
+      const rapikan = t => e.sikapAman ? e.sikapAman(t) : t;
       const [ekor] = e.potongKalimat(sisa, true);
-      if (ekor.length) antrean.dorong(ekor);
+      if (ekor.length) antrean.dorong(Array.isArray(ekor) ? ekor.map(rapikan) : rapikan(ekor));
       antrean.tutup();
       emo = j.emosi || emo;
       if (emo) e.setEmo(emo, 8000);
+      const teksAman = rapikan(j.teks);
       let baru = 0;
       if (ingatan?.siap() && e.boleh('simpan')) {
         for (const f of j.ingat.slice(0, 1)) {
@@ -73,7 +76,7 @@ export function buatPercakapan(e) {
       }
       if (mine !== giliran()) return;
       if (baru) { e.tampilMemori(); e.memoStatus(baru + ' catatan baru diingat di SQLite.'); }
-      await e.catatRiwayat('assistant', j.teks);
+      await e.catatRiwayat('assistant', teksAman);
       if (mine !== giliran()) return;
       S.busy = false;
       if (penghenti === ctl) penghenti = null;

@@ -212,6 +212,12 @@ class Store:
                     raise ValueError("Batas 50 preferensi tercapai")
                 prefs[key] = value
                 self.setting(db, "preferensi", prefs)
+            elif op == "preference_delete":
+                key = text(args.get("key"), 60)
+                prefs = self.snapshot(db)["preferensi"]
+                result = key in prefs
+                prefs.pop(key, None)
+                self.setting(db, "preferensi", prefs)
             elif op == "persona":
                 self.setting(db, "persona", {"nama": text(args.get("nama"), 40), "sifat": text(args.get("sifat"), 300)})
             elif op == "emotion":
