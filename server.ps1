@@ -26,7 +26,22 @@ $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$port/")
 $listener.Start()
 Write-Host "Ringly jalan di http://localhost:$port  (tutup jendela ini untuk berhenti)"
-if ($Buka) { Start-Process "msedge" "http://localhost:$port" }
+if ($Buka) {
+    $brave = @(
+        (Join-Path $env:ProgramFiles 'BraveSoftware\Brave-Browser\Application\brave.exe'),
+        (Join-Path ${env:ProgramFiles(x86)} 'BraveSoftware\Brave-Browser\Application\brave.exe'),
+        (Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\Application\brave.exe')
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    if (-not $brave) {
+        $perintah = Get-Command brave -ErrorAction SilentlyContinue
+        if ($perintah) { $brave = $perintah.Source }
+    }
+    if ($brave) { Start-Process -FilePath $brave -ArgumentList "http://localhost:$port" }
+    else {
+        Write-Warning 'Brave tidak ditemukan; membuka browser default sistem.'
+        Start-Process "http://localhost:$port"
+    }
+}
 $root = Join-Path $PSScriptRoot 'supertonic'
 # pendengaran: Qwen3-ASR lewat llama-server, hanya bisa diakses dari laptop ini
 $stt = Join-Path $PSScriptRoot 'stt'

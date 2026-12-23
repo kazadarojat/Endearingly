@@ -30,6 +30,7 @@ Almost everything runs on your own machine. Only the vision models and runtime l
 - **Voice** — local neural TTS using [Supertonic](https://github.com/supertone-inc/supertonic) (ONNX Runtime Web, WebGPU with WASM fallback), pitch/tempo/volume controls, 5 voice styles, and lip-sync driven by the audio output. Falls back to Edge `speechSynthesis`, resuming from the failed sentence without repeating earlier ones.
 - **Character** — hand-drawn-style chibi rendered procedurally on canvas: ~50 expressions, gestures, head tracking that follows your face, touch reactions (including a "personal space" zone), and full customization of hair, eyes, outfits, and accessories.
 - **Kaomoji mode** — alternate text-face mode as a lightweight fallback.
+- **Shared renderer contract and accessibility** — Chibi and Kaomoji consume the same visual contract (expression, status `tidur`/`siap`/`mendengarkan`/`berpikir`/`berbicara`, gaze, mouth, gesture, reduced motion) and have no access to memory, permissions, sensors, or conversation. Switching modes or a renderer failure never changes memory, persona, or permissions; the old renderer is released and Kaomoji remains usable when Chibi cannot load. Nonverbal behavior is deterministic and follows the turn and activity rather than randomness: listening, thinking, and speaking have distinct poses, gestures, and captions, the mouth closes when audio stops, and expressions follow the response emotion. Mode and tab buttons support arrow, Home, and End keys with visible focus, and **Kurangi animasi** (or the system `prefers-reduced-motion` setting) stops decorative motion, blinking, and crossfade.
 - **Monitor panel** — live FPS, detection/STT/TTS/response latency, RAM/VRAM/GPU stats.
 - **Local-first and private by default** — no telemetry, no accounts, no image is sent anywhere unless you explicitly turn on **Kirim kamera** for the cloud brain. Your API key stays in this browser's `localStorage` and is sent only to the provider you choose. The local STT server only accepts requests from the app's own origin.
 
@@ -43,7 +44,7 @@ Mulai.bat -> Setup.ps1 -Check (offers model download when missing)
               |- spawns llama-server.exe :8766 (Qwen3-ASR 1.7B, CUDA, CORS limited to :8765)
               \- /stat -> CPU/RAM/VRAM/GPU metrics (separate runspace, only while Monitor panel is open)
 
-Browser (Edge / Chrome)
+Browser (Brave / Edge / Chrome)
   |- Vision    : eyes-worker.js (Web Worker, Human.js, WebGL) -> raw face, emotion, body, hands, objects, brightness
   |- Observation: pengamatan.js -> shared observation format, freshness, visual temporal tracker, conflict fusion
   |               suara.js -> acoustic features (energy, tempo, pauses, intonation) without emotion labels
@@ -81,7 +82,7 @@ Browser (Edge / Chrome)
 | `agent.js` | Whitelisted local tools, approval gates, bounded planning/execution, multimodal context, proactive permission guards |
 | `pendamping.js` | Temporary user-condition state, safe-reply guard for sensor claims and possessive/blaming text, quiet/focus/casual activity state machine, quiet-hours, frequency, cooldown and refusal helpers |
 | `perasaan.js` | Deterministic six-emotion simulation, intensity, inertia, recovery, expression mapping and fictional narration |
-| `tests/` | Python persistence/API tests, Node unit/integration tests for M0–M3 (including 24 memory-continuity scenarios), and the mixed-session soak harness in `tests/soak/run.mjs` |
+| `tests/` | Python persistence/API tests, Node unit/integration tests for M0–M4, and the mixed-session soak harness in `tests/soak/run.mjs` |
 | `stt.js` | Microphone capture (16 kHz), VAD speech cutter, WAV encoding, transcription request |
 | `eyes.js` | Vision wrapper: cautious temporal-safe summaries, tentative expression labels, gesture detection, canvas overlay, worker restart on hang |
 | `eyes-worker.js` | Web Worker that loads and runs Human.js and measures frame brightness |
@@ -93,7 +94,7 @@ Browser (Edge / Chrome)
 
 - Windows 10/11 with PowerShell
 - Python 3.10+ for SQLite memory and agent features; no Python packages required. The launcher checks `py`, `python`, and standard per-user Python installs.
-- Microsoft Edge or Google Chrome (Web Speech API / WebGPU)
+- Brave (opened by default), Microsoft Edge, or Google Chrome (Web Speech API / WebGPU)
 - An NVIDIA GPU with CUDA 13 drivers (strongly recommended — four workloads share one GPU)
 - Internet access on first load (Human.js models, ONNX Runtime Web, Poppins font are loaded from CDNs)
 - Optional: an API key from Anthropic, Google AI Studio, or an OpenAI-compatible provider, **or** [Ollama](https://ollama.com) with a chat model pulled for full conversations
@@ -141,7 +142,7 @@ Optional — for full conversational replies, pick either:
 
 ## Running
 
-1. Double-click `Mulai.bat` (opens Edge at `http://localhost:8765`), or run manually:
+1. Double-click `Mulai.bat` (opens Brave at `http://localhost:8765`, or the system default browser if Brave is not found), or run manually:
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File server.ps1 -Buka
@@ -182,7 +183,8 @@ The side panel has two tabs: **Masukan** (input) and **Pengaturan** (settings).
 - **Memori** — SQLite-backed notes, manual entry, **Ekspor memori**, **Impor memori**, and **Lupakan semua**.
 - **Agent dan model pengguna** — separate agent/proactive opt-ins, proactive quiet hours and frequency (low/normal/high), one-time plan/action approval dialogs, audit results, persona name/style, explicit preferences, experience summaries, and observed interaction profile.
 - **Pengaturan suara** — voice style F1–F5, volume, pitch, tempo, voice test.
-- Fullscreen button; keyboard: `H` hides/shows the side panel, `Esc` stops the current reply.
+- **Kurangi animasi** — manual reduced-motion switch (remembered in this browser); follows the system `prefers-reduced-motion` setting unless overridden.
+- Fullscreen button; keyboard: `H` hides/shows the side panel, `Esc` stops the current reply, and arrow/Home/End keys move between tabs and display modes.
 
 ## Configuration
 
@@ -215,7 +217,7 @@ The side panel has two tabs: **Masukan** (input) and **Pengaturan** (settings).
 
 ## Limitations
 
-- Desktop-focused: Windows + Edge/Chrome; no mobile layout or mobile speech recognition support is guaranteed.
+- Desktop-focused: Windows + Brave/Edge/Chrome; no mobile layout or mobile speech recognition support is guaranteed.
 - Large local models: expect several GB of downloads and significant GPU/VRAM use when STT, TTS, and vision run together.
 - SQLite memory is shared within the project folder, not isolated per browser profile or synced between devices. JSON export is a backup, not encryption; reset is logical deletion, not guaranteed forensic erasure.
 - A cloud brain receives conversation, memory, simulated emotion context, textual camera observations, microphone/transcript state, activity, and interaction statistics. Raw camera frames are sent only if enabled. Raw camera/audio are never persisted by the memory service. Use a restricted/spend-limited API key.
@@ -238,7 +240,7 @@ node tests/soak/run.mjs --seconds 20 --tick-ms 40 --warmup 4 --sample 2 --max-gr
 node tests/soak/run.mjs --minutes 480 --warmup 60 --sample 30 --max-growth-mb 24
 ```
 
-Python tests use temporary SQLite databases and an ephemeral HTTP server, including conversation/emotion round trips, reopening the database, resets, atomic import validation, and 24 memory-continuity scenarios covering remember, duplicate, correction, delete, search, export/import, reset, and persistence after reopening. JavaScript tests execute the actual inline UI functions in a VM with simulated browser services, covering chat-to-speech flow, startup input preservation, unavailable SQLite/Ollama, provider/TTS failures, permission denial and cancellation, alongside emotion, agent, module-boundary, permission-matrix, sensor-revocation, API-key redaction, renderer, M2 observation tests (shared observation metadata and expiry, lack of fabricated confidence, synthetic voice cases, cautious face/light summaries, temporal tracking, stale transcript rejection, 26 fusion/conflict scenarios), and M3 tests: temporary user condition and expiry, safe-reply guard, 30-minute silent activity without invitations, focus start/pause/resume/stop and context-preserving switching, proactive typing/speaking/quiet-hours/cooldown/frequency/refusal/off gates, relevant-experience context, and cache alignment after deletion, import, and reset. These simulations do not prove real device or full browser interaction success.
+Python tests use temporary SQLite databases and an ephemeral HTTP server, including conversation/emotion round trips, reopening the database, resets, atomic import validation, and 24 memory-continuity scenarios covering remember, duplicate, correction, delete, search, export/import, reset, and persistence after reopening. JavaScript tests execute the actual inline UI functions in a VM with simulated browser services, covering chat-to-speech flow, startup input preservation, unavailable SQLite/Ollama, provider/TTS failures, permission denial and cancellation, alongside emotion, agent, module-boundary, permission-matrix, sensor-revocation, API-key redaction, renderer, M2 observation tests (shared observation metadata and expiry, lack of fabricated confidence, synthetic voice cases, cautious face/light summaries, temporal tracking, stale transcript rejection, 26 fusion/conflict scenarios), and M3 tests: temporary user condition and expiry, safe-reply guard, 30-minute silent activity without invitations, focus start/pause/resume/stop and context-preserving switching, proactive typing/speaking/quiet-hours/cooldown/frequency/refusal/off gates, relevant-experience context, and cache alignment after deletion, import, and reset. M4 tests cover visual-contract normalization, deterministic turn status and expression, distinct speaking/listening/thinking poses and captions, mouth closure when audio is silent, reduced-motion system/manual behavior, renderer switching cleanup and failure fallback to Kaomoji, keyboard navigation, accessibility markup, and a CPU benchmark of the Chibi renderer (fake canvas, not a real browser/GPU FPS measurement). These simulations do not prove real device or full browser interaction success.
 
 `tests/soak/run.mjs` starts the real `lokal.py` backend on a temporary SQLite database and runs a mixed session: cloud replies, provider failure/recovery, cloud-text denial, storage revocation, agent permission gates, camera/vision/microphone start-stop and revocation, in-flight camera-cloud cancellation, memory search/export, and renderer frames. It samples `heapUsed` only after warm-up with garbage collection forced (the harness re-executes itself with `--expose-gc` when needed), records net/trend growth against `--max-growth-mb`, then stops and restarts the backend on the same database and reloads a fresh `ingatan.js` module to verify facts, messages, preferences, persona, emotion, bounded lists, and that exports/logs contain no API key. Any hang beyond `--timeout-ms`, runtime error, backend crash, memory growth above the limit, missing recovery path, or failed restart check returns a nonzero exit code with a JSON summary.
 
@@ -250,6 +252,8 @@ Repeatable browser smoke checks (use a separate project copy so its SQLite datab
 3. Wake Ringly with camera/microphone permission denied; verify typed chat still works and the error is visible.
 4. In the test copy, stop its own SQLite backend and use an unavailable custom provider; verify errors are visible, chat recovers, and agent actions are not replayed. Do not stop processes belonging to another session.
 5. Monitor browser errors and distinguish expected failure-test errors from unexpected exceptions. Real provider and device accuracy checks remain separate.
+6. M4 display checks: switch Chibi ↔ Kaomoji and confirm memory, persona, and permissions stay unchanged; verify listening/thinking/speaking show distinct poses/captions and the mouth closes after speech stops; enable **Kurangi animasi** and confirm motion stops while status remains visible.
+7. Tab to the tabs and display-mode buttons and move with arrow/Home/End keys; measure Chibi FPS in the real browser with the main features active against the 30 FPS gate.
 
 ## Credits and licenses
 

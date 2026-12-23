@@ -59,7 +59,7 @@
   #kirimform{display:flex;align-items:center;gap:8px;flex:none}
   #kirimform input{flex:1;min-width:0}
   #kirim{padding:8px 14px;border:1px solid var(--aksen);border-radius:8px;color:var(--aksen);text-align:center}
-  button,select,input{font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--garis);border-radius:0;padding:8px 0;outline:none}
+  button,select,input{font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--garis);border-radius:0;padding:8px 0}
   button{cursor:pointer;text-align:left}
   button:hover,button:focus-visible,summary:hover{color:var(--aksen)}
   input:focus-visible,select:focus-visible{border-color:var(--aksen)}
@@ -100,25 +100,32 @@
   #rasariwayat{padding-left:18px;color:var(--redup);font-size:11px;max-height:200px;overflow:auto}
   #rasariwayat li{margin:8px 0}
   #rasadominan{color:var(--aksen)}
+  #panelakses label{grid-template-columns:1fr auto}
+  #panelakses input[type=checkbox]{width:auto;justify-self:end}
+  button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--aksen);outline-offset:2px}
+  body.tenang *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  }
   @media(max-width:700px){#side{width:260px;padding:12px}#c{width:calc(100vw - 260px)}}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="c" role="img" aria-label="Wajah Ringly"></canvas>
 <video id="v" playsinline muted></video>
 <aside id="side">
-  <nav id="tab" aria-label="Bagian">
-    <button data-tab="masukan" class="aktif">Masukan</button>
-    <button data-tab="setelan">Pengaturan</button>
+  <nav id="tab" role="tablist" aria-label="Bagian">
+    <button type="button" role="tab" data-tab="masukan" class="aktif" aria-selected="true">Masukan</button>
+    <button type="button" role="tab" data-tab="setelan" aria-selected="false">Pengaturan</button>
   </nav>
-  <p id="status"></p>
-  <section id="tab-masukan">
+  <p id="status" role="status" aria-live="polite"></p>
+  <section id="tab-masukan" role="tabpanel">
     <canvas id="view" width="320" height="240"></canvas>
     <p id="seen">Kamera belum aktif</p>
     <button id="ulangkamera" type="button" hidden>Coba kamera lagi</button>
     <div id="rinci"></div>
     <div id="level"></div>
-    <p id="micstate">Mikrofon belum aktif</p>
+    <p id="micstate" role="status" aria-live="polite">Mikrofon belum aktif</p>
     <button id="ulangmik" type="button" hidden>Coba mikrofon lagi</button>
     <p id="otakaktif"></p>
     <p id="heard"></p>
@@ -150,10 +157,10 @@
       <div id="monitor"></div>
     </details>
   </section>
-  <section id="tab-setelan" hidden>
+  <section id="tab-setelan" role="tabpanel" hidden>
     <nav id="mode" aria-label="Mode tampilan">
-      <button data-mode="chibi">Chibi</button>
-      <button data-mode="kaomoji">Kaomoji</button>
+      <button type="button" data-mode="chibi" aria-pressed="false">Chibi</button>
+      <button type="button" data-mode="kaomoji" aria-pressed="false">Kaomoji</button>
       <button disabled title="Belum dibuat">Live2D</button>
       <button disabled title="Belum dibuat">3D</button>
       <button disabled title="Belum dibuat">Nyata</button>
@@ -245,6 +252,11 @@
       <label>Tempo <input id="spd" type="range" min="0.7" max="1.4" step="0.02"> <span id="spdv"></span></label>
       <button id="try">Tes suara</button>
     </details>
+    <details id="panelakses" open>
+      <summary>Aksesibilitas</summary>
+      <label>Kurangi animasi <input id="kurangigerak" type="checkbox"></label>
+      <p>Mengurangi gerak latar, kedip, dan efek dekoratif; percakapan, suara, dan status tetap berjalan. Mengikuti preferensi sistem sampai kamu mengubahnya.</p>
+    </details>
     <button id="full">Layar penuh (H: sembunyikan sisi)</button>
   </section>
 </aside>
@@ -258,7 +270,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const video = $('v'), cv = $('c'), g = cv.getContext('2d');
-const S = {awake:false, talking:false, busy:false, face:null, lastSeen:0, closeAt:0, stream:null, detector:null, sight:null, sightAt:0, pengamatanSuara:null, kondisiPengguna:null, aktivitas:null, fusiTerakhir:'', rec:null, history:[], model:null, surprisedUntil:0, happyUntil:0, emo:null, emoUntil:0, preview:null, lastHeard:Date.now()};
+const S = {awake:false, talking:false, loading:false, busy:false, face:null, lastSeen:0, closeAt:0, stream:null, detector:null, sight:null, sightAt:0, pengamatanSuara:null, kondisiPengguna:null, aktivitas:null, fusiTerakhir:'', rec:null, history:[], model:null, surprisedUntil:0, happyUntil:0, emo:null, emoUntil:0, preview:null, lastHeard:Date.now()};
 const say = t => $('log').textContent = t;
 const note = t => $('status').textContent = t;
 
@@ -427,7 +439,10 @@ function dengarkanSendiri(a){
 }
 function bukaMulut(t){
   if (!S.talking || S.loading) return 0;
-  if (!analis || !player || player.paused) return speechSynthesis.speaking ? Math.abs(Math.sin(t/90))*.6 : 0;
+  if (!analis || !player || player.paused || player.ended) {
+    if (typeof speechSynthesis === 'undefined' || !speechSynthesis.speaking || speechSynthesis.paused) return 0;
+    return kurangiGerak ? .35 : Math.abs(Math.sin(t/90))*.6;
+  }
   analis.getFloatTimeDomainData(gelombang);
   return Math.min(1, Math.sqrt(gelombang.reduce((n, v) => n + v*v, 0) / gelombang.length) * 6);
 }
@@ -805,7 +820,7 @@ const MOODS = {
   lihat:     {f:['(✿◠‿◠)'], c:'#ffb86b'},
   hangat:    {f:['(◕ᴗ◕✿)'], c:'#ffc27a'},
   kedip:     {f:['(－‿－✿)'], c:'#ff8fc7'},
-  bicara:    {f:['(◕o◕✿)','(◕‿◕✿)','(◕▽◕✿)','(◕‿◕✿)','(◕ᴗ◕✿)'], c:'#6ef3ff', ms:260},
+  bicara:    {f:['(◕o◕✿)','(◕‿◕✿)','(◕▽◕✿)','(◕‿◕✿)','(◕ᴗ◕✿)'], diam:'(◕‿◕✿)', c:'#6ef3ff', ms:260},
   mikir:     {f:['(・_・ ) .','(・_・ ) . .','(・_・ ) . . .'], c:'#c39bff', ms:700, move:'miring'},
   senang:    {f:['(＾▽＾)','(≧▽≦)','(＾▽＾)'], c:'#ffe45c', ms:900, move:'pantul', deco:'✦'},
   sapa:      {f:['(＾▽＾)/','(＾▽＾)ノ','(＾▽＾)/','(＾▽＾)ノ'], c:'#ffe45c', ms:450, deco:'✦'},
@@ -867,26 +882,72 @@ for (const nama of Object.keys(MOODS)) {
 }
 function setEmo(name, ms){ S.emo = name; S.emoUntil = Date.now() + ms; }
 
-let ex = 0, ey = 0, blink = 0, nextBlink = 3000, idle = 'santai', nextIdle = 6000;
+let ex = 0, ey = 0;
+const mediaTenang = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+let kurangiGerak = (() => {
+  try {
+    const pilihan = localStorage.getItem('kurangiGerak');
+    if (pilihan === '1' || pilihan === '0') return pilihan === '1';
+  } catch {}
+  return !!mediaTenang?.matches;
+})();
+function tampilGerak(){
+  document.body?.classList?.toggle('tenang', kurangiGerak);
+  const kotak = $('kurangigerak');
+  if (kotak) kotak.checked = kurangiGerak;
+}
+function aturGerak(nilai, simpan = true){
+  kurangiGerak = !!nilai;
+  if (simpan) try { localStorage.setItem('kurangiGerak', kurangiGerak ? '1' : '0'); } catch {}
+  tampilGerak();
+}
+mediaTenang?.addEventListener?.('change', e => {
+  let tersimpan = null;
+  try { tersimpan = localStorage.getItem('kurangiGerak'); } catch {}
+  if (tersimpan !== '1' && tersimpan !== '0') aturGerak(e.matches, false);
+});
+tampilGerak();
+$('kurangigerak').onchange = e => aturGerak(e.target.checked);
+function statusWajah(){
+  if (!S.awake) return 'tidur';
+  if (S.loading) return 'berpikir';
+  if (S.talking) return 'berbicara';
+  if (S.busy || S.transcribing) return 'berpikir';
+  if (S.listening || S.capturing) return 'mendengarkan';
+  return 'siap';
+}
+function gesturWajah(status, name){
+  if (status === 'berbicara') return 'bicara';
+  if (status === 'berpikir') return 'pikir';
+  if (status === 'mendengarkan') return 'dengar';
+  if (status === 'siap' && name === 'sapa') return 'lambai';
+  return 'diam';
+}
 function mood(t){
   if (S.preview) return S.preview;
   if (!S.awake) return 'tidur';
-  const now = Date.now();
+  const now = Date.now(), status = statusWajah();
   if (now < S.surprisedUntil) return 'malu';
   if (now < S.happyUntil) return 'sapa';
-  if (S.talking) return S.loading ? 'mikir' : S.mode === 'chibi' && now < S.emoUntil ? S.emo : 'bicara';
-  if (now < S.emoUntil) return S.emo;
-  if (S.busy) return 'mikir';
+  if (status === 'berpikir') return 'mikir';
+  if (status === 'berbicara') return S.emo && now < S.emoUntil ? S.emo : 'bicara';
+  if (S.emo && now < S.emoUntil) return S.emo;
+  if (status === 'mendengarkan') return !kurangiGerak && (t % 4600) < 160 ? 'kedip' : 'santai';
   if (now - Math.max(S.lastSeen, S.lastHeard) > 180000) return 'ngantuk';
   const rasaEkspresi = perasaan?.ekspresi(rasaAktif);
   if (rasaEkspresi) return rasaEkspresi;
-  if (t > nextIdle) {
-    const next = idle === 'santai' ? IDLE[Math.floor(Math.random()*IDLE.length)] : 'santai';
-    idle = next; nextIdle = t + (next === 'santai' ? 7000 + Math.random()*6000 : 3500 + Math.random()*2500);
+  const kelip = !kurangiGerak && (t % 4600) < 160;
+  if (S.face) {
+    const calm = now % 20000 < 12000 ? 'lihat' : 'hangat';
+    return kelip ? 'kedip' : calm;
   }
-  if (t > nextBlink) { blink = t + 180; nextBlink = t + 3000 + Math.random()*4000; }
-  const calm = S.face ? (now % 20000 < 12000 ? 'lihat' : 'hangat') : idle;
-  return t < blink && /santai|lihat|hangat|senyum/.test(calm) ? 'kedip' : calm;
+  const aktif = S.aktivitas?.jenis;
+  if (aktif === 'diam') return 'santai';
+  if (aktif === 'fokus') return 'kalem';
+  // urutan idle tetap dan bergantung waktu, bukan undian acak
+  const langkah = Math.floor(t / 6000) % IDLE.length;
+  const pilihan = langkah % 2 ? IDLE[langkah] : 'santai';
+  return kelip && /santai|lihat|hangat|senyum/.test(pilihan) ? 'kedip' : pilihan;
 }
 
 // --- renderer: kontrak gambar/kena/pegang/lepas/hentikan ada di tampilan.js ---
@@ -912,6 +973,15 @@ function isiPanelGaya(){
   $('gaya').replaceChildren(...baris, awal);
 }
 let modeGen = 0;
+function tampilMode(nama){
+  S.mode = nama;
+  $('panelgaya').hidden = nama !== 'chibi';
+  for (const b of $('mode').children) {
+    const aktif = b.dataset.mode === nama;
+    b.classList.toggle('aktif', aktif);
+    if (b.dataset.mode) b.setAttribute('aria-pressed', String(aktif));
+  }
+}
 async function pilihMode(nama){
   const g = ++modeGen;
   try {
@@ -919,38 +989,56 @@ async function pilihMode(nama){
     if (!m) throw new Error('modul tampilan tidak tersedia');
     if (nama === 'chibi') {
       if (renderer?.nama !== 'chibi') {
-        renderer?.hentikan?.();
+        try { renderer?.hentikan?.(); } catch {}
         const baru = await m.muatChibi();
         if (g !== modeGen) { try { baru.hentikan?.(); } catch {} return; }
         renderer = baru;
       }
       isiPanelGaya();
     } else if (renderer?.nama !== 'kaomoji') {
-      renderer?.hentikan?.();
+      try { renderer?.hentikan?.(); } catch {}
       renderer = m.buatKaomoji(MOODS);
     }
   } catch (e) {
     if (g !== modeGen) return;
+    try { renderer?.hentikan?.(); } catch {}
+    renderer = null;
     nama = 'kaomoji';
     try {
       const m = modulTampilan || await siapTampilan;
+      if (g !== modeGen) return;
       renderer = m?.buatKaomoji?.(MOODS) || null;
     } catch {}
+    if (g !== modeGen) return;
     note('Mode Chibi gagal dimuat: ' + e.message + '; kembali ke Kaomoji.');
   }
   if (g !== modeGen) return;
-  S.mode = nama;
-  localStorage.setItem('mode2', nama);
-  $('panelgaya').hidden = nama !== 'chibi';
-  for (const b of $('mode').children) b.classList.toggle('aktif', b.dataset.mode === nama);
+  try { localStorage.setItem('mode2', nama); } catch {}
+  tampilMode(nama);
 }
+function navigasiGrup(grup, data, e){
+  const arah = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+  if (!arah && e.key !== 'Home' && e.key !== 'End') return;
+  const tombol = [...grup.children].filter(b => b.dataset?.[data] && !b.disabled);
+  if (!tombol.length) return;
+  const i = tombol.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const j = e.key === 'Home' ? 0 : e.key === 'End' ? tombol.length - 1 : (i + arah + tombol.length) % tombol.length;
+  tombol[j].focus();
+  tombol[j].click();
+}
+$('mode').addEventListener?.('keydown', e => navigasiGrup($('mode'), 'mode', e));
 for (const b of $('mode').children) if (b.dataset.mode) b.onclick = () => pilihMode(b.dataset.mode);
 siapTampilan = import('/tampilan.js').then(m => modulTampilan = m).catch(e => { note('Modul tampilan gagal dimuat: ' + e.message); return null; });
 pilihMode(localStorage.getItem('mode2') === 'kaomoji' ? 'kaomoji' : 'chibi');
 
+let drawTerakhir = 0;
 function draw(t){
+  if (kurangiGerak && drawTerakhir && t - drawTerakhir < 95) { requestAnimationFrame(ts => draw(ts)); return; }
+  drawTerakhir = t;
   const w = cv.width = cv.clientWidth, h = cv.height = cv.clientHeight;
-  const name = mood(t);
+  const name = mood(t), status = statusWajah(), gestur = gesturWajah(status, name);
   // orang jarang sampai ke tepi gambar, jadi arahnya diperkuat lalu dibatasi
   const batas = v => Math.max(-1, Math.min(1, v));
   const tidur = !S.awake;
@@ -959,12 +1047,14 @@ function draw(t){
   ex += (tx-ex)*.1; ey += (ty-ey)*.1;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   try {
-    renderer?.gambar?.(g, w, h, {mood: name, t, ex, ey, mulut: bukaMulut(t), gaya: gayaChibi});
+    if (!renderer) renderer = modulTampilan?.buatKaomoji?.(MOODS) || null;
+    renderer?.gambar?.(g, w, h, {mood: name, status, gestur, t, ex, ey, mulut: bukaMulut(t), tenang: kurangiGerak, gaya: gayaChibi});
   } catch (e) {
     try { renderer?.hentikan?.(); } catch {}
     renderer = null;
     if (!draw._galat) { draw._galat = true; note('Tampilan gagal: ' + e.message + '; percakapan tetap berjalan.'); }
     try { renderer = modulTampilan?.buatKaomoji?.(MOODS) || null; } catch {}
+    if (renderer) tampilMode('kaomoji');
   }
   M.wajah++;
   requestAnimationFrame(draw);
@@ -1348,12 +1438,18 @@ siapIndera = import('/indera.js').then(async m => {
 
 /* ---------- tab samping ---------- */
 function pilihTab(nama){
-  localStorage.setItem('tab', nama);
-  for (const b of document.querySelectorAll('#tab button')) b.classList.toggle('aktif', b.dataset.tab === nama);
+  try { localStorage.setItem('tab', nama); } catch {}
+  for (const b of document.querySelectorAll('#tab button')) {
+    const aktif = b.dataset.tab === nama;
+    b.classList.toggle('aktif', aktif);
+    b.setAttribute?.('aria-selected', String(aktif));
+    b.tabIndex = aktif ? 0 : -1;
+  }
   $('tab-masukan').hidden = nama !== 'masukan';
   $('tab-setelan').hidden = nama !== 'setelan';
 }
 for (const b of document.querySelectorAll('#tab button')) b.onclick = () => pilihTab(b.dataset.tab);
+$('tab').addEventListener?.('keydown', e => navigasiGrup($('tab'), 'tab', e));
 pilihTab(localStorage.getItem('tab') === 'setelan' ? 'setelan' : 'masukan');
 
 /* ---------- sentuhan ---------- */
@@ -1468,6 +1564,10 @@ $('text').onkeydown = e => {
   return kirimPesan();
 };
 $('full').onclick = () => document.documentElement.requestFullscreen();
+addEventListener('pagehide', () => {
+  try { renderer?.hentikan?.(); } catch {}
+  renderer = null;
+});
 addEventListener('keydown', e => {
   if (e.key === 'Escape') return hentikan();
   if (e.key.toLowerCase() === 'h' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) && !e.target.isContentEditable) document.body.classList.toggle('hide');
