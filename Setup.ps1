@@ -14,6 +14,14 @@ $model = @(
 foreach ($f in 'duration_predictor.onnx', 'text_encoder.onnx', 'vector_estimator.onnx', 'vocoder.onnx', 'tts.json', 'unicode_indexer.json') {
     $model += @{ path = "supertonic\onnx\$f"; url = "https://huggingface.co/Supertone/supertonic/resolve/main/onnx/$f" }
 }
+foreach ($a in @(
+    @{ path = 'vrm\core\three.module.min.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js' },
+    @{ path = 'vrm\core\three.core.min.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.min.js' },
+    @{ path = 'vrm\core\jsm\loaders\GLTFLoader.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js' },
+    @{ path = 'vrm\core\jsm\utils\BufferGeometryUtils.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/utils/BufferGeometryUtils.js' },
+    @{ path = 'vrm\core\three-vrm.module.min.js'; url = 'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.4.4/lib/three-vrm.module.min.js' },
+    @{ path = 'vrm\models\VRM1_Constraint_Twist_Sample.vrm'; url = 'https://raw.githubusercontent.com/pixiv/three-vrm/dev/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm' }
+)) { $model += $a }
 $llamaExe = 'stt\llama\llama-server.exe'
 
 function Ada($rel) {
@@ -75,7 +83,7 @@ if ($Rencana) {
     exit 0
 }
 
-Write-Host "`nTotal sekitar 3 GB untuk STT + beberapa ratus MB untuk suara. Sambungkan internet yang stabil."
+Write-Host "`nTotal sekitar 3 GB untuk STT, beberapa ratus MB untuk suara, dan sekitar 12 MB untuk avatar 3D. Sambungkan internet yang stabil."
 foreach ($p in $paket) {
     $zip = Join-Path $env:TEMP ("ringly-" + $p.name)
     $buka = Join-Path $env:TEMP ("ringly-llama-" + [guid]::NewGuid().ToString('N'))

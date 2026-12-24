@@ -1,6 +1,6 @@
 // Izin data Ringly: memisahkan izin mengambil data, mengirim ke cloud, dan menyimpan di lokal.
 // Izin tindakan (agent/proaktif) tetap berada di memori SQLite dan diperiksa agent.js.
-export const BAWAAN = {kamera: true, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: false};
+export const BAWAAN = {kamera: true, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: false, kenali: false};
 export const KUNCI = 'ringly-izin-data-v1';
 
 function gudang() {

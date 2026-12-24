@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {rangkum, kalimat, rinci} from '../eyes.js';
 import {buatPelacakVisual} from '../pengamatan.js';
 
@@ -66,6 +67,74 @@ test('M2 2.3 missing face and empty frames are handled without inventing a perso
   assert.equal(kosong.orang, 0);
   assert.equal(kalimat(kosong), 'tidak melihat siapa-siapa');
   assert.equal(rangkum(null).orang, 0);
+});
+
+const v = (nilai, idx = 0) => Array.from({length: 64}, (_, i) => i === idx ? nilai : 0);
+const wajahKenal = (embedding, opsi = {}) => ({...wajah(10, 'happy', 0.9), embedding, ...opsi});
+
+test('identity summary is opt-in, local, and cautious about bias conditions', () => {
+  const daftar = [{nama: 'Budi', templat: [v(0)]}];
+  const hasilKenal = wajahKenal(v(7.6));
+  assert.equal(rangkum(hasil({face: [hasilKenal], cahaya: 0.6}), {daftarKenalan: daftar}).dikenal, null, 'permission flag is required');
+  const cocok = rangkum(hasil({face: [hasilKenal], cahaya: 0.6}), {kenali: true, daftarKenalan: daftar});
+  assert.equal(cocok.dikenal.nama, 'Budi');
+  assert.equal(cocok.dikenal.skor, 0.7);
+  assert.match(cocok.dikenal.jenis, /lokal/);
+  const teks = kalimat(cocok);
+  assert.match(teks, /orang yang dikenal: Budi/);
+  assert.match(teks, /kecocokan lokal/);
+  assert.doesNotMatch(teks, /identitas/i);
+  assert.equal(rinci(hasil({face: [hasilKenal], cahaya: 0.6})).includes('Budi'), false);
+  assert.equal(rinci(hasil({face: [hasilKenal], cahaya: 0.6})).includes('7.6'), false);
+
+  assert.equal(rangkum(hasil({face: [wajahKenal(v(12))], cahaya: 0.6}), {kenali: true, daftarKenalan: daftar}).dikenal, null);
+  assert.equal(rangkum(hasil({face: [hasilKenal], cahaya: 0.05}), {kenali: true, daftarKenalan: daftar}).dikenal, null);
+  assert.equal(rangkum(hasil({face: [hasilKenal], cahaya: 0.18}), {kenali: true, daftarKenalan: daftar}).dikenal, null);
+  const ganda = rangkum(hasil({face: [wajahKenal(v(7.6), {box: [0, 10, 200, 120]}), wajah(300, 'sad', 0.95, {lebar: 90})], cahaya: 0.6}),
+    {kenali: true, daftarKenalan: daftar});
+  assert.equal(ganda.dikenal, null);
+  assert.match(kalimat(ganda), /beberapa orang; ekspresi tidak ditafsirkan/);
+  assert.equal(rangkum(hasil({face: [wajahKenal(v(7.6), {box: [0, 10, 40, 40]})], cahaya: 0.6}), {kenali: true, daftarKenalan: daftar}).dikenal, null);
+  const ambigu = [{nama: 'A', templat: [v(0, 0)]}, {nama: 'B', templat: [v(12, 0)]}];
+  assert.equal(rangkum(hasil({face: [wajahKenal(v(6))], cahaya: 0.6}), {kenali: true, daftarKenalan: ambigu}).dikenal, null);
+});
+
+test('identity needs sustained single-face evidence and clears on doubt', () => {
+  const daftar = [{nama: 'Budi', templat: [v(0)]}];
+  const p = buatPelacakVisual({lamaIdentitasMs: 800});
+  const frame = (t, opsi = {}) => p.perbarui(rangkum(hasil({
+    face: opsi.face === undefined ? [wajahKenal(opsi.embedding || v(7.6))] : opsi.face,
+    cahaya: opsi.cahaya ?? 0.6,
+  }), {kenali: opsi.kenali !== false, daftarKenalan: daftar}), t);
+  let r = frame(0);
+  assert.equal(r.dikenal, null);
+  r = frame(400);
+  assert.equal(r.dikenal, null);
+  r = frame(800);
+  assert.equal(r.dikenal.nama, 'Budi');
+  assert.equal(r.dikenal.sementara, true);
+  assert.equal(r.temporal.lamaIdentitasMs, 800);
+  r = frame(900, {embedding: v(12)});
+  assert.equal(r.dikenal, null, 'a non-matching frame clears the name immediately');
+  r = frame(1900);
+  assert.equal(r.dikenal, null);
+  r = frame(2700);
+  assert.equal(r.dikenal.nama, 'Budi');
+  r = frame(2800, {face: [wajahKenal(v(7.6)), wajah(300, 'sad', 0.95, {lebar: 90})]});
+  assert.equal(r.dikenal, null, 'a second person clears the name');
+  r = frame(2900, {kenali: false});
+  assert.equal(r.dikenal, null);
+
+  const ringkas = nama => ({orang: 1, wajah: {jumlah: 1, terlihat: true}, wajahTerlihat: true, banyakOrang: false,
+    kualitas: {cahaya: 'baik'}, dikenal: nama ? {nama, skor: 0.7} : null, benda: [], gerak: []});
+  const p2 = buatPelacakVisual({lamaIdentitasMs: 800});
+  assert.equal(p2.perbarui(ringkas('Budi'), 0).dikenal, null);
+  assert.equal(p2.perbarui(ringkas('Budi'), 800).dikenal.nama, 'Budi');
+  assert.equal(p2.perbarui(ringkas('Sari'), 900).dikenal, null, 'changing name needs fresh evidence');
+  assert.equal(p2.perbarui(ringkas('Sari'), 1700).dikenal.nama, 'Sari');
+  assert.equal(p2.perbarui({...ringkas('Sari'), banyakOrang: true, wajah: {jumlah: 2, terlihat: true}}, 1800).dikenal, null);
+  p2.lupakanIdentitas();
+  assert.equal(p2.perbarui(ringkas(null), 1900).dikenal, null);
 });
 
 test('M2 2.3 temporal tracker requires sustained gaze, pose, gesture, expression and tracks scene changes', () => {
@@ -137,4 +206,15 @@ test('M2 2.3 tracker tolerates minimal summary shapes from tests/soak', () => {
   assert.equal(r2.orang, 1);
   r2 = p2.perbarui({orang: 1}, 100);
   assert.equal(r2.orang, 1);
+});
+
+test('face embeddings cross the worker boundary only with permission and are fresh when recognizing', () => {
+  const worker = readFileSync(new URL('../eyes-worker.js', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../eyes.js', import.meta.url), 'utf8');
+  assert.match(main, /emb:\s*!!opsi\.embedding/);
+  assert.match(worker, /data\.emb && Array\.isArray\(f\.embedding\) \? \{embedding/);
+  assert.doesNotMatch(worker, /embedding:\s*f\.embedding\b/);
+  assert.match(worker, /description\.skipTime = data\.emb \? 0 : 5000/);
+  assert.match(worker, /description\.skipFrames = data\.emb \? 0 : 99/);
+  assert.doesNotMatch(worker, /console\./);
 });

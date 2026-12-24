@@ -13,7 +13,7 @@ function streamPalsu() {
   return {track, getTracks: () => [track]};
 }
 
-function kameraPalsu({izin = {kamera: true}, eyes = null, getUserMedia = null} = {}) {
+function kameraPalsu({izin = {kamera: true}, eyes = null, getUserMedia = null, daftarKenalan = null} = {}) {
   const S = {};
   const video = {srcObject: null, readyState: 4, videoWidth: 640, videoHeight: 480, async play() { this.played = true; }};
   const kanvas = {getContext: () => ({})};
@@ -29,6 +29,7 @@ function kameraPalsu({izin = {kamera: true}, eyes = null, getUserMedia = null} =
     saatPengamatan: (...a) => { S.diamati = a; },
     saatStatus: pesan => { S.status = pesan; },
     imporEyes: async () => { impor++; return eyes; },
+    daftarKenalan: daftarKenalan || (() => []),
   });
   const restore = () => {
     if (gUM) globalThis.navigator.mediaDevices.getUserMedia = original;
@@ -82,6 +83,62 @@ test('camera stop is independent: tracks stop, video detaches and vision detecto
     const sebelum = h.S.diamati;
     await h.kamera.lihat();
     assert.equal(h.S.diamati, sebelum);
+  } finally { h.kamera.matikan(); h.restore(); }
+});
+
+test('camera requests face embeddings only with local recognition permission', async () => {
+  const s = streamPalsu();
+  const panggilan = [];
+  const daftar = [{nama: 'Budi', templat: []}];
+  let opsiRangkum = null;
+  let embed = null;
+  const detektor = {
+    async detect(video, opsi) {
+      panggilan.push(opsi);
+      return {face: [{box: [100, 80, 200, 220], score: 0.95, ...(opsi?.embedding && embed ? {embedding: embed} : {})}],
+        body: [], hand: [], gesture: [], object: []};
+    },
+    stop() {},
+  };
+  const eyes = {
+    async muat() { return detektor; },
+    gambar() {},
+    rangkum(h, opsi) {
+      opsiRangkum = opsi;
+      return {orang: 1, kotak: h.face[0].box, wajah: {jumlah: 1, terlihat: true}, wajahTerlihat: true,
+        banyakOrang: false, kualitas: {cahaya: 'baik'},
+        dikenal: opsi?.kenali && h.face[0].embedding ? {nama: 'Budi', skor: 0.7} : null, benda: [], gerak: []};
+    },
+    kalimat: () => '1 orang',
+    rinci: () => 'rinci',
+  };
+  const h = kameraPalsu({izin: {kamera: true, kenali: false}, eyes, getUserMedia: async () => s, daftarKenalan: () => daftar});
+  try {
+    await h.kamera.mulai();
+    await h.kamera.muatPenglihatan();
+    await h.kamera.lihat();
+    assert.deepEqual(panggilan.at(-1), {embedding: false});
+    assert.equal(opsiRangkum, undefined);
+    assert.equal(h.kamera.potret().ok, false);
+
+    h.izin.kenali = true;
+    embed = Array.from({length: 64}, (_, i) => i === 0 ? 7.6 : 0);
+    await h.kamera.lihat();
+    assert.deepEqual(panggilan.at(-1), {embedding: true});
+    assert.equal(opsiRangkum.kenali, true);
+    assert.deepEqual(opsiRangkum.daftarKenalan, daftar);
+    const potret = h.kamera.potret();
+    assert.equal(potret.ok, true);
+    assert.deepEqual(potret.embedding, embed);
+    assert.equal(h.S.sight.dikenal, null, 'tracker still requires sustained evidence');
+
+    h.S.sight.dikenal = {nama: 'Budi'};
+    h.kamera.lupakanWajah();
+    assert.equal(h.S.sight.dikenal, null);
+    assert.equal(h.kamera.potret().ok, false, 'embedding is dropped after revocation');
+    h.kamera.matikan();
+    assert.equal(h.izin.kenali, true);
+    assert.equal(h.S.sight, null);
   } finally { h.kamera.matikan(); h.restore(); }
 });
 

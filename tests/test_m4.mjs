@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {normalisasiVisual, buatKaomoji, muatChibi} from '../tampilan.js';
+import {normalisasiVisual, buatKaomoji, muatChibi, GESTUR_VISUAL} from '../tampilan.js';
 import * as chibi from '../chibi.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -29,6 +29,25 @@ test('M4 4.1 visual contract normalizes values, status and gestures', () => {
   assert.equal(normalisasiVisual({mood: 'tidur', ex: Infinity, ey: -Infinity, mulut: -2, tenang: 0}).ex, 0);
   assert.equal(normalisasiVisual({mulut: -2}).mulut, 0);
   assert.equal(normalisasiVisual({tenang: 0}).tenang, false);
+
+  // pose baru: pemetaan mood -> gestur hanya berlaku saat siap; status tetap diutamakan
+  const poseMood = {
+    sapa: 'lambai', hormat: 'hormat', berdoa: 'doa', tunduk: 'tunduk', menunjuk: 'tunjuk', menari: 'tari',
+    menghibur: 'tepuk', genit: 'hati', merajuk: 'tutupmuka', kedinginan: 'tutupmuka', kegerahan: 'buka', berbisik: 'buka',
+  };
+  for (const [mood, gestur] of Object.entries(poseMood)) {
+    assert.equal(normalisasiVisual({mood}).gestur, gestur, `mood ${mood} memakai pose ${gestur}`);
+    assert.equal(normalisasiVisual({mood, status: 'berbicara'}).gestur, 'bicara', 'status bicara mengalahkan pose mood');
+    assert.equal(normalisasiVisual({mood, status: 'berpikir'}).gestur, 'pikir');
+    assert.equal(normalisasiVisual({mood, status: 'mendengarkan'}).gestur, 'dengar');
+    assert.equal(normalisasiVisual({mood, status: 'tidur'}).gestur, 'diam');
+  }
+  assert.equal(normalisasiVisual({mood: 'santai'}).gestur, 'diam');
+  assert.equal(normalisasiVisual({mood: 'hormat', gestur: 'terbang'}).gestur, 'hormat', 'gestur tak dikenal kembali ke bawaan mood');
+  assert.equal(GESTUR_VISUAL.length, 15);
+  for (const g of ['tepuk', 'hormat', 'tunduk', 'doa', 'tunjuk', 'hati', 'buka', 'tari', 'tutupmuka', 'mohon']) {
+    assert.ok(GESTUR_VISUAL.includes(g), 'gestur visual ' + g + ' tersedia');
+  }
 });
 
 /* ---------- Kaomoji ---------- */
@@ -178,6 +197,24 @@ test('M4 4.2 Chibi gestures distinguish listening, thinking and speaking; mouth 
   assert.deepEqual(hening, diamBermulut, 'mulut tertutup saat suara berhenti dan tidak membuka di luar bicara');
   const terbuka = gambarChibi([], {...dasar, status: 'berbicara', gestur: 'diam', mulut: .9});
   assert.notDeepEqual(hening, terbuka);
+
+  const poseKhas = ['lambai', 'tepuk', 'hormat', 'tunduk', 'doa', 'tunjuk', 'hati', 'buka', 'tari', 'tutupmuka', 'mohon'];
+  const hasil = poseKhas.map(g => gambarChibi([], {...dasar, gestur: g, mulut: 0}));
+  hasil.forEach((catatan, i) => assert.ok(catatan.length > 100, 'pose ' + poseKhas[i] + ' menggambar tubuh lengkap'));
+  assert.equal(new Set(hasil.map(c => JSON.stringify(c))).size, poseKhas.length, 'setiap pose punya siluet berbeda');
+  const beku = poseKhas.map(g => gambarChibi([], {...dasar, gestur: g, t: 9000, tenang: true}));
+  assert.deepEqual(beku, hasil, 'pose beku saat kurangi gerak');
+  assert.notDeepEqual(
+    gambarChibi([], {...dasar, gestur: 'tari', tenang: false, t: 1000}),
+    gambarChibi([], {...dasar, gestur: 'tari', tenang: false, t: 1600}), 'pose menari bergerak saat gerak aktif');
+
+  // semua mood baru dapat digambar dan tidak bergerak saat kurangi gerak
+  for (const mood of ['menang', 'hormat', 'berdoa', 'tunduk', 'kedinginan', 'kegerahan', 'berbisik', 'merajuk', 'menunjuk', 'menari', 'genit', 'menghibur']) {
+    const a = gambarChibi([], {mood, status: 'siap', t: 1000, tenang: true});
+    const b = gambarChibi([], {mood, status: 'siap', t: 9000, tenang: true});
+    assert.ok(a.length > 100, 'mood ' + mood + ' menggambar chibi lengkap');
+    assert.deepEqual(a, b, 'mood ' + mood + ' beku saat kurangi gerak');
+  }
 });
 
 test('M4 4.3 Chibi drawing is deterministic and freezes motion while keeping gaze, gesture and mouth', () => {
@@ -285,6 +322,16 @@ test('M4 4.2 turn status is deterministic and distinguishes listening, thinking 
   const gestur = () => { const st = status(); return run(`gesturWajah(${JSON.stringify(st)}, 'santai')`); };
   assert.equal(status(), 'siap');
   assert.equal(gestur(), 'diam');
+  for (const [mood, g] of Object.entries({
+    sapa: 'lambai', hormat: 'hormat', berdoa: 'doa', tunduk: 'tunduk', menunjuk: 'tunjuk', menari: 'tari',
+    menghibur: 'tepuk', genit: 'hati', merajuk: 'tutupmuka', kedinginan: 'tutupmuka', kegerahan: 'buka', berbisik: 'buka',
+  })) {
+    assert.equal(run(`gesturWajah('siap', ${JSON.stringify(mood)})`), g, 'gesturWajah untuk ' + mood);
+    assert.equal(run(`gesturWajah('berpikir', ${JSON.stringify(mood)})`), 'pikir', 'status berpikir menang atas pose mood');
+    assert.equal(run(`gesturWajah('berbicara', ${JSON.stringify(mood)})`), 'bicara');
+  }
+  assert.equal(run(`gesturWajah('siap', 'santai')`), 'diam');
+  assert.equal(run(`gesturWajah('tidur', 'menari')`), 'diam');
 
   S.listening = true;
   assert.equal(status(), 'mendengarkan');
@@ -407,7 +454,7 @@ function tombolDenganClass(nama, disabled = false) {
 
 function buatKonteksMode({renderer = null, modul, siapTampilan = null, simpan = {}} = {}) {
   const store = new Map(Object.entries(simpan));
-  const grup = {children: [tombolDenganClass('chibi'), tombolDenganClass('kaomoji'), tombolDenganClass(null)], addEventListener() {}};
+  const grup = {children: [tombolDenganClass('chibi'), tombolDenganClass('kaomoji'), tombolDenganClass('live2d'), tombolDenganClass(null)], addEventListener() {}};
   const panel = {hidden: false};
   const notes = [], panelGaya = [];
   const sandbox = {
@@ -466,6 +513,64 @@ test('M4 4.1 switching renderer releases the old mode and does not touch memory,
   const h2 = buatKonteksMode({renderer: rusak, modul});
   await h2.pilihMode('chibi');
   assert.equal(h2.sandbox.renderer, chibiBaru);
+});
+
+test('M4 4.1 Live2D mode switches, hides Chibi styling, persists and falls back cleanly', async () => {
+  const log = [];
+  const lama = {nama: 'kaomoji', hentikan() { log.push('hentikan:lama'); }};
+  const live2dBaru = {nama: 'live2d', hentikan() { log.push('hentikan:live2d'); }};
+  const kaomojiBaru = {nama: 'kaomoji', hentikan() { log.push('hentikan:kaomoji'); }};
+  const modul = {
+    muatChibi: async () => { throw new Error('tidak dipakai'); },
+    muatLive2d: async () => { log.push('muat:live2d'); return live2dBaru; },
+    buatKaomoji: () => { log.push('buat:kaomoji'); return kaomojiBaru; },
+  };
+  const h = buatKonteksMode({renderer: lama, modul});
+  await h.pilihMode('live2d');
+  assert.equal(h.sandbox.renderer, live2dBaru);
+  assert.equal(h.sandbox.S.mode, 'live2d');
+  assert.deepEqual(log, ['hentikan:lama', 'muat:live2d']);
+  assert.equal(h.panel.hidden, true);
+  assert.equal(h.grup.children[0].attrs['aria-pressed'], 'false');
+  assert.equal(h.grup.children[1].attrs['aria-pressed'], 'false');
+  assert.equal(h.grup.children[2].attrs['aria-pressed'], 'true');
+  assert.equal(h.store.get('mode2'), 'live2d');
+
+  await h.pilihMode('kaomoji');
+  assert.equal(h.sandbox.renderer, kaomojiBaru);
+  assert.deepEqual(log, ['hentikan:lama', 'muat:live2d', 'hentikan:live2d', 'buat:kaomoji']);
+  assert.equal(h.grup.children[2].attrs['aria-pressed'], 'false');
+  assert.equal(h.grup.children[1].attrs['aria-pressed'], 'true');
+
+  const cadangan = {nama: 'kaomoji', hentikan() {}};
+  const gagal = buatKonteksMode({
+    renderer: lama,
+    modul: {muatLive2d: async () => { throw new Error('rig rusak'); }, buatKaomoji: () => cadangan},
+  });
+  await gagal.pilihMode('live2d');
+  assert.equal(gagal.sandbox.renderer, cadangan);
+  assert.equal(gagal.sandbox.S.mode, 'kaomoji');
+  assert.ok(gagal.notes.some(n => /Mode Live2D gagal dimuat: rig rusak/.test(n) && /kembali ke Kaomoji/.test(n)));
+  assert.equal(gagal.store.get('mode2'), 'kaomoji');
+  assert.equal(gagal.grup.children[2].attrs['aria-pressed'], 'false');
+  assert.equal(gagal.grup.children[1].attrs['aria-pressed'], 'true');
+
+  let selesai;
+  const ditunda = new Promise(resolve => { selesai = resolve; });
+  const live2dBasi = {nama: 'live2d', hentikan() { log.push('hentikan:basi'); }};
+  const kaomojiKini = {nama: 'kaomoji', hentikan() { log.push('hentikan:kini'); }};
+  const balapan = buatKonteksMode({
+    renderer: null,
+    modul: {muatLive2d: () => ditunda, buatKaomoji: () => kaomojiKini},
+  });
+  const live2dTertunda = balapan.pilihMode('live2d');
+  await balapan.pilihMode('kaomoji');
+  selesai(live2dBasi);
+  await live2dTertunda;
+  assert.ok(log.includes('hentikan:basi'));
+  assert.equal(balapan.sandbox.renderer, kaomojiKini);
+  assert.equal(balapan.sandbox.S.mode, 'kaomoji');
+  assert.equal(balapan.store.get('mode2'), 'kaomoji');
 });
 
 test('M4 4.1 renderer failure falls back to Kaomoji and stale loads are cleaned up', async () => {
@@ -623,6 +728,7 @@ test('M4 4.3 accessibility markup, focus styles and reduced-motion control are w
   assert.match(html, /<p id="micstate" role="status" aria-live="polite">/);
   assert.match(html, /<button type="button" data-mode="chibi" aria-pressed="false">Chibi<\/button>/);
   assert.match(html, /<button type="button" data-mode="kaomoji" aria-pressed="false">Kaomoji<\/button>/);
+  assert.match(html, /<button type="button" data-mode="live2d" aria-pressed="false" title="Avatar Live2D Hiyori">Live2D<\/button>/);
   assert.match(html, /<label>Kurangi animasi <input id="kurangigerak" type="checkbox"><\/label>/);
   assert.match(html, /\$\('kurangigerak'\)\.onchange = e => aturGerak\(e\.target\.checked\)/);
   for (const id of ['start', 'kirim', 'stop', 'full']) {

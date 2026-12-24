@@ -1,4 +1,6 @@
 // Penglihatan Ringly dengan Human (github.com/vladmandic/human, MIT): wajah, emosi, tubuh, tangan, benda.
+import {cocokkan} from './kenalan.js';
+
 export async function muat() {
   let worker, tunggu = null;
   const kirim = (pesan, transfer, batas) => new Promise((ok, gagal) => {
@@ -15,11 +17,11 @@ export async function muat() {
   await nyalakan();
   let pertama = true;
   return {
-    async detect(video) {
+    async detect(video, opsi = {}) {
       if (!worker) throw new Error('penglihatan sudah dihentikan');
       const gambar = await createImageBitmap(video);
       try {
-        const {hasil} = await kirim({gambar}, [gambar], pertama ? 60000 : 8000);
+        const {hasil} = await kirim({gambar, emb: !!opsi.embedding}, [gambar], pertama ? 60000 : 8000);
         pertama = false;
         return hasil;
       } catch (e) {
@@ -103,6 +105,18 @@ export function rangkum(hasil, opsi = {}) {
     if (roll !== null && Math.abs(roll) > 12) return roll < 0 ? 'kepala miring kiri' : 'kepala miring kanan';
     return 'kepala di tengah';
   })();
+  const dikenal = (() => {
+    if (!opsi.kenali || !wajah || jumlahWajah !== 1 || banyakOrang || cahaya !== 'baik') return null;
+    if ((wajah.score ?? 0) < 0.6) return null;
+    const b = wajah.box;
+    if (!Array.isArray(b) || !((b[2] ?? 0) >= 80) || !((b[3] ?? 0) >= 80)) return null;
+    const daftar = Array.isArray(opsi.daftarKenalan) ? opsi.daftarKenalan : [];
+    if (!daftar.length || !Array.isArray(wajah.embedding)) return null;
+    try {
+      const c = cocokkan(wajah.embedding, daftar);
+      return c ? {nama: c.nama, skor: c.skor, jenis: 'kecocokan lokal dengan wajah terdaftar; bisa salah'} : null;
+    } catch { return null; }
+  })();
   return {
     orang,
     kotak: wajah?.box || null,
@@ -110,6 +124,7 @@ export function rangkum(hasil, opsi = {}) {
     wajahTerlihat: jumlahWajah > 0,
     banyakOrang,
     ekspresi,
+    dikenal,
     kualitas: {cahaya, nilaiCahaya, status: nilaiCahaya === null ? 'tidak diketahui' : 'teramati'},
     keyakinan: null,
     tangan: tanganSemua.length,
@@ -118,7 +133,7 @@ export function rangkum(hasil, opsi = {}) {
     benda: [...new Set(bendaSemua.map(o => BENDA[o.label]).filter(Boolean))],
     tatapan,
     pose,
-    catatan: 'Label ekspresi adalah prediksi sensor sementara, bukan fakta keadaan batin. Wajah terbesar hanya dipakai untuk arah pandang, bukan identitas.',
+    catatan: 'Label ekspresi adalah prediksi sensor sementara, bukan fakta keadaan batin. Wajah terbesar hanya dipakai untuk arah pandang. Pengenalan orang bersifat opsional, lokal, dan bisa salah; bukan identitas pasti.',
   };
 }
 
@@ -128,8 +143,10 @@ export function kalimat(p) {
   if (!p || (!p.orang && !benda.length)) return 'tidak melihat siapa-siapa';
   const tatapan = p.tatapan && typeof p.tatapan === 'object' ? p.tatapan.arah : p.tatapan;
   const pose = p.pose && typeof p.pose === 'object' ? p.pose.nama : p.pose;
+  const dikenal = typeof p.dikenal?.nama === 'string' && p.dikenal.nama ? p.dikenal.nama : null;
   const bagian = [
     p.orang ? `${p.orang} orang` : null,
+    dikenal ? `orang yang dikenal: ${dikenal} (kecocokan lokal, bisa salah)` : null,
     p.banyakOrang ? 'beberapa orang; ekspresi tidak ditafsirkan' : null,
     p.wajahTerlihat === false && p.orang > 0 ? 'wajah tidak terlihat' : null,
     p.kualitas?.cahaya === 'gelap' || p.kualitas?.cahaya === 'redup' ? `pencahayaan ${p.kualitas.cahaya}; ekspresi tidak ditafsirkan` : null,

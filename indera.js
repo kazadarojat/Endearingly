@@ -4,10 +4,15 @@
 import {buatPengamatan, buatPelacakVisual, MASA_BERLAKU, segar} from './pengamatan.js';
 import {analisisSuara} from './suara.js';
 
-export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () => {}, saatStatus = () => {}, imporEyes = null}) {
+export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () => {}, saatStatus = () => {},
+  imporEyes = null, daftarKenalan = () => []}) {
   let stream = null, modul = null, detektor = null, melihat = false, hasilAkhir = null;
   let loopGambar = null, loopLihat = null, generasi = 0;
   const pelacak = buatPelacakVisual();
+  const bolehKenali = () => boleh('kamera') && boleh('kenali');
+  const hapusEmbedding = hasil => {
+    if (Array.isArray(hasil?.face)) for (const f of hasil.face) if (f && typeof f === 'object') delete f.embedding;
+  };
 
   const hentikanLoop = () => {
     if (loopGambar) { clearInterval(loopGambar); loopGambar = null; }
@@ -26,7 +31,9 @@ export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () 
   function hentikan() {
     generasi++;
     hentikanLoop();
+    hapusEmbedding(hasilAkhir);
     pelacak.reset();
+    if (S.sight && typeof S.sight === 'object') S.sight.dikenal = null;
     if (stream) {
       try { stream.getTracks().forEach(t => t.stop()); } catch {}
       stream = null;
@@ -40,6 +47,29 @@ export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () 
     hentikanPenglihatan();
     S.sight = null;
     S.sightAt = 0;
+  }
+
+  function lupakanWajah() {
+    hapusEmbedding(hasilAkhir);
+    if (S.sight && typeof S.sight === 'object') S.sight.dikenal = null;
+    pelacak.lupakanIdentitas?.();
+  }
+
+  function potret() {
+    if (!boleh('kamera') || !stream || !detektor) return {ok: false, alasan: 'Kamera belum aktif.'};
+    if (!boleh('kenali')) return {ok: false, alasan: 'Aktifkan izin "Kenali orang di kamera" dulu.'};
+    if (!hasilAkhir || Date.now() - (S.sightAt || 0) > 1500) return {ok: false, alasan: 'Belum ada tangkapan wajah terbaru.'};
+    const wajah = Array.isArray(hasilAkhir.face) ? hasilAkhir.face.filter(Boolean) : [];
+    if (!wajah.length) return {ok: false, alasan: 'Wajah belum terlihat.'};
+    if (wajah.length !== 1) return {ok: false, alasan: 'Hanya boleh ada satu orang saat mendaftarkan wajah.'};
+    const f = wajah[0];
+    if ((f.score ?? 0) < 0.6) return {ok: false, alasan: 'Wajah belum jelas; coba lagi.'};
+    const b = f.box;
+    if (!Array.isArray(b) || !((b[2] ?? 0) >= 120) || !((b[3] ?? 0) >= 120)) return {ok: false, alasan: 'Dekatkan wajah ke kamera.'};
+    if (S.sight?.banyakOrang || (S.sight?.wajah?.jumlah ?? 1) !== 1) return {ok: false, alasan: 'Pastikan hanya satu orang di depan kamera.'};
+    if (S.sight?.kualitas?.cahaya !== 'baik') return {ok: false, alasan: 'Pencahayaan belum cukup baik.'};
+    if (!Array.isArray(f.embedding) || f.embedding.length < 64) return {ok: false, alasan: 'Ciri wajah belum siap; tunggu sebentar lalu coba lagi.'};
+    return {ok: true, embedding: f.embedding};
   }
 
   async function mulai(id) {
@@ -78,10 +108,21 @@ export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () 
     const g = generasi;
     try {
       const t0 = performance.now();
-      const hasil = await detektor.detect(video);
+      const izinAwal = bolehKenali();
+      const hasil = await detektor.detect(video, {embedding: izinAwal});
       if (g !== generasi || !boleh('kamera') || !stream) return;
+      const izinSekarang = bolehKenali();
+      if (!izinSekarang) hapusEmbedding(hasil);
       hasilAkhir = hasil;
-      S.sight = pelacak.perbarui(modul.rangkum(hasil), Date.now());
+      let ringkasan;
+      try {
+        ringkasan = izinSekarang
+          ? modul.rangkum(hasil, {kenali: true, daftarKenalan: daftarKenalan() || []})
+          : modul.rangkum(hasil);
+      } catch {
+        ringkasan = modul.rangkum(hasil);
+      }
+      S.sight = pelacak.perbarui(ringkasan, Date.now());
       S.sightAt = Date.now();
       saatPengamatan(hasil, S.sight, performance.now() - t0);
     } catch (e) {
@@ -90,7 +131,7 @@ export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () 
   }
 
   return {
-    mulai, muatPenglihatan, lihat, hentikan, hentikanPenglihatan, matikan,
+    mulai, muatPenglihatan, lihat, hentikan, hentikanPenglihatan, matikan, potret, lupakanWajah,
     get nama() { return 'kamera'; },
     get aktif() { return !!stream && boleh('kamera'); },
     get stream() { return stream; },

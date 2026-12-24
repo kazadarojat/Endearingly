@@ -98,12 +98,13 @@ export function pengamatanTeks(teks, {waktu = Date.now(), berlakuMs = MASA_BERLA
 // Pelacak visual temporal: perubahan tatapan, pose, gestur, ekspresi, dan adegan
 // membutuhkan bukti yang bertahan, bukan satu bingkai.
 export function buatPelacakVisual({sekarang = () => Date.now(), lamaStabilMs = 500, lamaGerakMs = 500,
-  lamaEkspresiMs = 1000, jendelaBendaMs = 4000, jendelaHadirMs = 1000} = {}) {
+  lamaEkspresiMs = 1000, lamaIdentitasMs = 800, jendelaBendaMs = 4000, jendelaHadirMs = 1000} = {}) {
   let bingkai = 0, awal = null;
   let riwayat = [];
   const gerakSejak = new Map(), gerakTerakhir = new Map(), bendaTerakhir = new Map();
   let kandidat = {tatapan: undefined, tatapanSejak: 0, pose: undefined, poseSejak: 0, ekspresi: undefined, ekspresiSejak: 0};
   let tatapanStabil = null, poseStabil = null, ekspresiStabil = null;
+  let kandidatIdentitas = null, identitasSejak = 0, dikenalStabil = null;
   let pernahTatapan = false, pernahPose = false;
   let perubahanTatapan = 0, perubahanPose = 0, perubahanAdegan = 0;
   let adaAdegan = false, adeganTerakhir = '';
@@ -113,9 +114,14 @@ export function buatPelacakVisual({sekarang = () => Date.now(), lamaStabilMs = 5
     gerakSejak.clear(); gerakTerakhir.clear(); bendaTerakhir.clear();
     kandidat = {tatapan: undefined, tatapanSejak: 0, pose: undefined, poseSejak: 0, ekspresi: undefined, ekspresiSejak: 0};
     tatapanStabil = poseStabil = ekspresiStabil = null;
+    kandidatIdentitas = null; identitasSejak = 0; dikenalStabil = null;
     pernahTatapan = pernahPose = false;
     perubahanTatapan = perubahanPose = perubahanAdegan = 0;
     adaAdegan = false; adeganTerakhir = '';
+  }
+
+  function lupakanIdentitas() {
+    kandidatIdentitas = null; identitasSejak = 0; dikenalStabil = null;
   }
 
   function perbarui(r = {}, waktu = sekarang()) {
@@ -186,6 +192,17 @@ export function buatPelacakVisual({sekarang = () => Date.now(), lamaStabilMs = 5
       }
     } else if (!labelEkspresi) ekspresiStabil = null;
 
+    const dikenalMentah = d.dikenal && typeof d.dikenal === 'object' && typeof d.dikenal.nama === 'string' && d.dikenal.nama ? d.dikenal : null;
+    const bolehKenal = wajahAda && !banyakOrang && jumlahWajah === 1 && !cahayaBuruk;
+    const kunciIdentitas = bolehKenal && dikenalMentah ? dikenalMentah.nama : null;
+    if (!kunciIdentitas) {
+      kandidatIdentitas = null; identitasSejak = 0; dikenalStabil = null;
+    } else if (kandidatIdentitas !== kunciIdentitas) {
+      kandidatIdentitas = kunciIdentitas; identitasSejak = t; dikenalStabil = null;
+    } else if (t - identitasSejak >= lamaIdentitasMs) {
+      dikenalStabil = {...dikenalMentah, nama: kunciIdentitas, sementara: true};
+    }
+
     const gerakMentah = daftar(d.gerak).filter(g => typeof g === 'string');
     for (const g of gerakMentah) {
       if (!gerakSejak.has(g)) gerakSejak.set(g, t);
@@ -202,6 +219,7 @@ export function buatPelacakVisual({sekarang = () => Date.now(), lamaStabilMs = 5
       wajahTerlihat,
       banyakOrang,
       ekspresi: ekspresiStabil,
+      dikenal: dikenalStabil,
       tangan: Number.isFinite(d.tangan) ? d.tangan : 0,
       gerak,
       benda,
@@ -212,12 +230,12 @@ export function buatPelacakVisual({sekarang = () => Date.now(), lamaStabilMs = 5
       temporal: {
         bingkai, durasiMs: t - awal,
         tatapanPerubahan: perubahanTatapan, posePerubahan: perubahanPose, adeganPerubahan: perubahanAdegan,
-        lamaStabilMs, lamaGerakMs, lamaEkspresiMs,
+        lamaStabilMs, lamaGerakMs, lamaEkspresiMs, lamaIdentitasMs,
       },
     };
   }
 
-  return {perbarui, reset};
+  return {perbarui, reset, lupakanIdentitas};
 }
 
 const KONDISI = {senang: 'senang', bahagia: 'senang', gembira: 'senang', sedih: 'sedih', marah: 'marah', kesal: 'marah',

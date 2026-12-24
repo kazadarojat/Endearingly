@@ -35,11 +35,15 @@ self.onmessage = async ({data}) => {
       return self.postMessage({siap: true});
     }
     const cahaya = ukurCahaya(data.gambar);
+    // pengenalan orang butuh descriptor segar tiap bingkai; tanpa izin tetap pakai cache 5 detik
+    human.config.face.description.skipTime = data.emb ? 0 : 5000;
+    human.config.face.description.skipFrames = data.emb ? 0 : 99;
     const r = await human.detect(data.gambar);
     data.gambar.close();
     self.postMessage({hasil: {
       face: r.face.map(f => ({box: f.box, score: f.score, age: f.age, gender: f.gender, genderScore: f.genderScore, emotion: f.emotion,
-        sudut: f.rotation?.angle, pandang: f.rotation?.gaze, jarak: f.distance, mesh: f.mesh})),
+        sudut: f.rotation?.angle, pandang: f.rotation?.gaze, jarak: f.distance, mesh: f.mesh,
+        ...(data.emb && Array.isArray(f.embedding) ? {embedding: Array.from(f.embedding)} : {})})),
       body: r.body.map(b => ({score: b.score, keypoints: b.keypoints.map(p => ({part: p.part, score: p.score, position: p.position}))})),
       hand: r.hand.map(h => ({keypoints: h.keypoints, box: h.box, score: h.score})),
       object: r.object.map(o => ({label: o.label, box: o.box, score: o.score})),

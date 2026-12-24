@@ -28,7 +28,7 @@ function runtime() {
   const nodes = new Map();
   const saved = [], played = [], speech = [];
   const state = {izin: {agent: false, proaktif: false}, persona: {nama: 'Ringly', sifat: 'hangat'}, emosi: perasaan.awal(),
-    izinData: {kamera: true, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: false}};
+    izinData: {kamera: true, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: false, kenali: false}};
   const sandbox = {
     S: {awake: false, talking: false, busy: false, history: [], model: null, rec: null},
     M: {mulaiRespon: 0}, perasaan, rasa: state.emosi, rasaAktif: state.emosi,
@@ -353,8 +353,24 @@ test('M0 camera permission denial does not prevent typed chat', async () => {
 
 test('M0 only implemented display modes are selectable', () => {
   const mode = section('<nav id="mode"', '</nav>');
-  assert.deepEqual([...mode.matchAll(/data-mode="([^"]+)"/g)].map(match => match[1]), ['chibi', 'kaomoji']);
-  for (const name of ['Live2D', '3D', 'Nyata']) assert.ok(mode.includes('<button disabled title="Belum dibuat">' + name + '</button>'));
+  assert.deepEqual([...mode.matchAll(/data-mode="([^"]+)"/g)].map(match => match[1]), ['chibi', 'kaomoji', 'live2d', '3d']);
+  assert.match(mode, /<button type="button" data-mode="live2d" aria-pressed="false" title="Avatar Live2D Hiyori">Live2D<\/button>/);
+  assert.match(mode, /<button type="button" data-mode="3d" aria-pressed="false" title="Avatar 3D VRM">3D<\/button>/);
+  assert.ok(mode.includes('<button disabled title="Belum dibuat">Nyata</button>'));
+});
+
+test('camera person recognition UI is opt-in and clearly local-only', () => {
+  const panel = section('<details id="panelkenalan"', '</details>');
+  assert.match(panel, /<input id="izinkenali" type="checkbox">/);
+  assert.match(panel, /<input id="kenalanama" maxlength="30"/);
+  assert.match(panel, /<button id="kenaldaftar" type="button">/);
+  assert.match(panel, /<button id="kenalhapus" type="button">/);
+  assert.match(panel, /<p id="kenalsiap" aria-live="polite"><\/p>/);
+  assert.match(panel, /<p id="kenalstatus" role="status" aria-live="polite"><\/p>/);
+  assert.match(panel, /tidak ikut ekspor memori dan tidak dikirim ke cloud/);
+  assert.match(panel, /bukan gambar/);
+  assert.match(html, /\['izinkenali', 'kenali'\]/);
+  assert.match(html, /daftarKenalan: \(\) => daftarKenalan/);
 });
 
 test('M0 VAD emits speech after silence but ignores short taps', () => {

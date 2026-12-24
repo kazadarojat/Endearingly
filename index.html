@@ -32,8 +32,8 @@
   #mode button{flex:1;width:auto;margin:0;padding:6px 0;font-size:12px;border-radius:8px;border:1px solid transparent;background:none;color:var(--redup)}
   #mode button.aktif{border-color:var(--aksen);color:var(--teks)}
   #mode button:disabled{opacity:.35;cursor:default}
-  #ekspresi{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-  #ekspresi button{width:auto;margin:0;padding:5px 0;font-size:11px;border-radius:8px}
+  #ekspresi,#gestur{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  #ekspresi button,#gestur button{width:auto;margin:0;padding:5px 0;font-size:11px;border-radius:8px}
   #otakstatus.gagal,#memostatus.gagal{color:var(--aksen)}
   #panelotak input[type=checkbox]{width:auto;justify-self:start}
   #panelotak label{grid-template-columns:70px 1fr}
@@ -84,6 +84,13 @@
   #memofakta button{flex:none;width:auto;margin:0;padding:2px 6px;color:var(--redup)}
   #panelmemo label{grid-template-columns:56px 1fr}
   #panelmemo label input{grid-column:2;min-width:0;border:1px solid var(--garis);border-radius:8px;padding:6px 8px}
+  #panelkenalan label:nth-of-type(2){grid-template-columns:64px 1fr}
+  #panelkenalan label input:not([type=checkbox]){grid-column:2;min-width:0;border:1px solid var(--garis);border-radius:8px;padding:6px 8px}
+  #kenalandaftar{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--teks)}
+  #kenalandaftar:empty{display:none}
+  #kenalandaftar div{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--garis)}
+  #kenalandaftar span{overflow-wrap:anywhere}
+  #kenalandaftar button{flex:none;width:auto;margin:0;padding:2px 6px;color:var(--redup)}
   #panelagent label{grid-template-columns:90px 1fr}
   #panelagent input,#panelagent textarea{min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--garis);border-radius:8px;padding:6px}
   #panelagent input[type=checkbox]{width:auto;justify-self:start}
@@ -97,6 +104,8 @@
   #rasagrafik meter{width:100%;height:12px;accent-color:var(--aksen)}
   #rasagrafik strong{font-size:11px;font-weight:400;text-align:right}
   #panelrasa label{grid-template-columns:85px 1fr 36px}
+  #panelposisi label{grid-template-columns:70px 1fr 44px}
+  #panelposisi p{color:var(--redup);font-size:12px}
   #rasariwayat{padding-left:18px;color:var(--redup);font-size:11px;max-height:200px;overflow:auto}
   #rasariwayat li{margin:8px 0}
   #rasadominan{color:var(--aksen)}
@@ -161,17 +170,27 @@
     <nav id="mode" aria-label="Mode tampilan">
       <button type="button" data-mode="chibi" aria-pressed="false">Chibi</button>
       <button type="button" data-mode="kaomoji" aria-pressed="false">Kaomoji</button>
-      <button disabled title="Belum dibuat">Live2D</button>
-      <button disabled title="Belum dibuat">3D</button>
+      <button type="button" data-mode="live2d" aria-pressed="false" title="Avatar Live2D Hiyori">Live2D</button>
+      <button type="button" data-mode="3d" aria-pressed="false" title="Avatar 3D VRM">3D</button>
       <button disabled title="Belum dibuat">Nyata</button>
     </nav>
     <details id="panelgaya">
       <summary>Tampilan Chibi</summary>
       <div id="gaya"></div>
     </details>
+    <details id="panelposisi" open>
+      <summary>Posisi &amp; ukuran karakter</summary>
+      <p>Berlaku untuk mode aktif: <strong id="posisimode">Chibi</strong>. Geser X ke kanan, Y ke atas. Nilai disimpan otomatis per mode.</p>
+      <label>Geser X <input id="posisix" type="range" min="-50" max="50" step="1" value="0"><span id="posisixv">0%</span></label>
+      <label>Geser Y <input id="posisiy" type="range" min="-50" max="50" step="1" value="0"><span id="posisiyv">0%</span></label>
+      <label>Ukuran <input id="posisiskala" type="range" min="50" max="200" step="5" value="100"><span id="posisiskalav">100%</span></label>
+      <button id="posisireset" type="button">Kembalikan posisi &amp; ukuran</button>
+    </details>
     <details id="panelekspresi">
-      <summary>Coba ekspresi</summary>
+      <summary>Coba ekspresi &amp; pose</summary>
       <div id="ekspresi"></div>
+      <p>Pose tubuh</p>
+      <div id="gestur" role="group" aria-label="Coba pose tubuh"></div>
     </details>
     <details id="panelrasa" open>
       <summary>Emosi dan perasaan Ringly</summary>
@@ -208,6 +227,17 @@
       <label>Kirim kamera ke cloud <input id="izincloudkamera" type="checkbox"></label>
       <p id="izinstatus"></p>
       <p>Ambil data, kirim ke cloud, simpan lokal, dan tindakan agent adalah izin terpisah. Mencabut izin langsung menghentikan proses terkait tanpa menghapus memori. Gambar kamera hanya dikirim jika izin ini dan opsi "Kirim kamera" di panel Otak sama-sama aktif.</p>
+    </details>
+    <details id="panelkenalan" open>
+      <summary>Kenali orang lewat kamera (lokal)</summary>
+      <label>Kenali orang di kamera <input id="izinkenali" type="checkbox"></label>
+      <label>Nama orang <input id="kenalanama" maxlength="30" placeholder="contoh: Budi" autocomplete="off"></label>
+      <button id="kenaldaftar" type="button">Daftarkan wajah yang terlihat</button>
+      <div id="kenalandaftar" aria-live="polite"></div>
+      <button id="kenalhapus" type="button">Lupakan semua wajah</button>
+      <p id="kenalsiap" aria-live="polite"></p>
+      <p id="kenalstatus" role="status" aria-live="polite"></p>
+      <p>Opsional dan mati secara bawaan. Hanya wajah yang kamu daftarkan manual yang disimpan, berupa vektor angka di browser ini (bukan gambar); tidak ikut ekspor memori dan tidak dikirim ke cloud. Wajah orang yang tidak didaftarkan tidak disimpan. Pengenalan bisa salah dan bukan identitas pasti. Jika izin "Kirim kamera ke cloud" juga aktif, nama yang dikenali dapat ikut masuk ringkasan ke penyedia API.</p>
     </details>
     <details id="panelmemo" open>
       <summary>Memori</summary>
@@ -267,10 +297,13 @@
   <button id="tooltolak">Tolak</button>
   <button id="toolsetuju">Setujui sekali</button>
 </dialog>
+<script type="importmap">
+{"imports":{"three":"/vrm/core/three.module.min.js","three/addons/":"/vrm/core/jsm/","@pixiv/three-vrm":"/vrm/core/three-vrm.module.min.js"}}
+</script>
 <script>
 const $ = id => document.getElementById(id);
 const video = $('v'), cv = $('c'), g = cv.getContext('2d');
-const S = {awake:false, talking:false, loading:false, busy:false, face:null, lastSeen:0, closeAt:0, stream:null, detector:null, sight:null, sightAt:0, pengamatanSuara:null, kondisiPengguna:null, aktivitas:null, fusiTerakhir:'', rec:null, history:[], model:null, surprisedUntil:0, happyUntil:0, emo:null, emoUntil:0, preview:null, lastHeard:Date.now()};
+const S = {awake:false, talking:false, loading:false, busy:false, face:null, lastSeen:0, closeAt:0, stream:null, detector:null, sight:null, sightAt:0, pengamatanSuara:null, kondisiPengguna:null, aktivitas:null, fusiTerakhir:'', rec:null, history:[], model:null, surprisedUntil:0, happyUntil:0, emo:null, emoUntil:0, preview:null, previewGestur:null, lastHeard:Date.now()};
 const say = t => $('log').textContent = t;
 const note = t => $('status').textContent = t;
 
@@ -575,13 +608,14 @@ let pengaturanProaktif = {jamTenang: {aktif: false, mulai: '22:00', selesai: '07
 let tawaranProaktifAktif = null;
 const tawaranProaktifDitolak = new Set();
 let kebijakan = null, kamera = null, mikrofon = null, modulTampilan = null, renderer = null, modulPengamatan = null;
+let kenalan = null, daftarKenalan = [];
 let siapIndera = null, siapTampilan = null;
 const boleh = (sumber, tujuan) => {
   if (kebijakan) return tujuan ? kebijakan.periksa(sumber, tujuan) : kebijakan.boleh(sumber);
   if (tujuan === 'simpan') return true;
   if (tujuan === 'ambil') return sumber === 'kamera' || sumber === 'mikrofon' || sumber === 'teks';
   if (tujuan === 'cloud') return sumber === 'teks' || sumber === 'mikrofon';
-  return sumber !== 'cloudKamera';
+  return sumber !== 'cloudKamera' && sumber !== 'kenali';
 };
 const bisaCloudKamera = () => boleh('kamera', 'cloud') && !!cfg?.gambar && boleh('kamera');
 function tampilChat(){
@@ -741,6 +775,7 @@ async function cobaKamera(){
     S.sight = null; S.sightAt = 0;
     await openCamera(); await loadDetector();
     $('seen').textContent = 'Kamera dan penglihatan aktif kembali'; note('Kamera dan penglihatan aktif');
+    perbaruiSiapKenalan();
   } catch (e) {
     $('seen').textContent = 'Kamera gagal: ' + e.message;
     $('ulangkamera').hidden = false;
@@ -762,14 +797,31 @@ function tahan(nama, ada, lama, jeda){
 }
 function react(p){
   const now = Date.now(), b = p.kotak;
+  const namaDikenal = p.dikenal?.nama ? String(p.dikenal.nama).slice(0, 40) : '';
   if (b) {
     // x dibalik supaya mata menoleh ke arah orangnya, bukan seperti cermin terbalik
     S.face = {x: 1 - 2*(b[0] + b[2]/2)/video.videoWidth, y: 2*(b[1] + b[3]/2)/video.videoHeight - 1, size: b[2]/video.videoWidth};
     const datang = now - S.lastSeen > 15000;
     S.lastSeen = now;
-    if (datang && bolehProaktif('wajah')) { S.happyUntil = now + 2500; return saranProaktif('wajah', 'wajah kembali terlihat', 'Hai, kamu kembali. Mau ngobrol?'); }
+    if (datang && bolehProaktif('wajah')) {
+      S.happyUntil = now + 2500;
+      if (namaDikenal) {
+        const kunci = 'kenal:' + namaDikenal.toLowerCase();
+        if (saranProaktif(kunci, `wajah kembali terlihat; cocok lokal dengan ${namaDikenal} (bisa salah)`,
+          `Hai, ${namaDikenal}! Kayaknya kamu deh. Mau ngobrol?`)) return true;
+      }
+      return saranProaktif('wajah', 'wajah kembali terlihat', 'Hai, kamu kembali. Mau ngobrol?');
+    }
   } else if (now - S.lastSeen > 1000) S.face = null;
   if (!bolehProaktif()) return;
+  if (namaDikenal) {
+    const kunci = 'kenal:' + namaDikenal.toLowerCase();
+    if (tahan(kunci, true, 1500, 600000)) {
+      S.happyUntil = now + 2500;
+      return saranProaktif(kunci, `wajah cocok lokal dengan ${namaDikenal} (bisa salah)`,
+        `Hai, ${namaDikenal}! Kayaknya kamu deh.`);
+    }
+  } else tahan('kenal', false);
   const gerak = Array.isArray(p.gerak) ? p.gerak : [];
   const benda = Array.isArray(p.benda) ? p.benda : [];
   if (tahan('jempol', gerak.includes('jempol'), 700, 20000)) return saranProaktif('jempol', 'gestur jempol', 'Wih, jempol! Makasih ya.');
@@ -850,7 +902,40 @@ const MOODS = {
   peace:     {f:['(＾▽＾)v','(•‿•)✌'], c:'#7dffb2', ms:800, move:'ayun'},
   cium:      {f:['(っ˘з˘)っ','(づ￣ ³￣)づ'], c:'#ff6fa5', ms:1200, deco:'♥'},
   jaga:      {f:['(｀・ω・´)ﾉ✋','(－_－)✋'], c:'#ff7b6b', ms:1400},
-  manja:     {f:['(´｡• ω •｡`)','(๑´>᎑<)'], c:'#ff9ecb', ms:1300, move:'ayun', deco:'♥'}
+  manja:     {f:['(´｡• ω •｡`)','(๑´>᎑<)'], c:'#ff9ecb', ms:1300, move:'ayun', deco:'♥'},
+  curiga:    {f:['(￢‿￢ )','(¬_¬ )','(￢‿￢ )'], c:'#e59bff', ms:1500, move:'miring'},
+  kesal:     {f:['(｀へ´#)','(>_<#)','(｀へ´#)'], c:'#ff8f6b', ms:700, move:'geleng'},
+  gugup:     {f:['(・ω・;)','(°ω°;)','(・ω・;)'], c:'#9fd8ff', ms:600, move:'geleng'},
+  lega:      {f:['(´▽`)','(￣▽￣)~*','(´▽`)'], c:'#a8e6cf', ms:1400, move:'ayun'},
+  rindu:     {f:['(´•ω•`)','(´｡•ω•｡`)','(´•ω•`)'], c:'#ff9ecb', ms:1800, move:'ayun', deco:'♥'},
+  murung:    {f:['(￣︿￣)','(´oωo`)','(￣︿￣)'], c:'#7f9bd6', ms:2200, move:'angguk'},
+  panik:     {f:['(°Д°)','(O_O;)','(°Д°)'], c:'#ff8f5c', ms:350, move:'geleng', deco:'!'},
+  sombong:   {f:['(￣ω￣)ゞ','(￣ー￣)','(￣ω￣)ゞ'], c:'#ffd84d', ms:1500, move:'miring'},
+  heran:     {f:['(・◇・)','(°◇° )?','(・◇・)'], c:'#ffd479', ms:1300, move:'miring'},
+  berharap:  {f:['(｡•̀ᴗ-)✧','(◕ᴗ◕✿)','(｡•̀ᴗ-)✧'], c:'#ffb3d1', ms:1500, move:'ayun', deco:'✦'},
+  kucing:    {f:['(=^･ω･^=)','(=①ω①=)','(=^･ω･^=)'], c:'#ffa8d5', ms:1100, move:'miring', deco:'♥'},
+  kenyang:   {f:['(´～`)','(￣ω￣)','(´～`)'], c:'#b8e6a8', ms:1800, move:'angguk'},
+  canggung:  {f:['(￣ω￣;)','(・_・;)ゞ','(￣ω￣;)'], c:'#c9b8e8', ms:1100, move:'geleng'},
+  jijik:     {f:['(≖_≖ )','(>﹏<*)','(≖_≖ )'], c:'#b8c98f', ms:900, move:'miring'},
+  bengong:   {f:['(・_・)','( ・_・)..','(・_・)'], c:'#a9b4ff', ms:2400, move:'miring'},
+  takjub:    {f:['(✧o✧)','(☆o☆)','(✧o✧)'], c:'#ffe45c', ms:800, deco:'✦'},
+  menyesal:  {f:['(´・ω・`)','(｡•́︿•̀｡)','(´・ω・`)'], c:'#8fa3d6', ms:2000, move:'angguk'},
+  cuek:      {f:['(－_－)ゞ','(￣ー￣)','(－_－)ゞ'], c:'#b0b8c8', ms:1700, move:'miring'},
+  menolak:   {f:['(￣^￣)✕','(－_－)ﾉ','(￣^￣)✕'], c:'#ff8f8f', ms:900, move:'geleng'},
+  setuju:    {f:['(＾◡＾)b','(￣▽￣)ゞ','(＾◡＾)b'], c:'#8dffb2', ms:1000, move:'angguk'},
+  terpesona: {f:['(♡ω♡ )','(✧ω✧ )','(♡ω♡ )'], c:'#ff9ecb', ms:1400, move:'ayun', deco:'♥'},
+  menang:    {f:['(๑•̀ㅂ•́)و✧','(≧▽≦)و','(b ᵔ▽ᵔ)b'], c:'#ffe45c', ms:700, move:'pantul', deco:'✦'},
+  hormat:    {f:['(｡•̀ᴗ-)ゞ','(－ω－)ゞ'], c:'#ffc27a', ms:1400, move:'angguk'},
+  berdoa:    {f:['(｡人｡)','(－人－)','(｡人｡)'], c:'#c9b8e8', ms:1800},
+  tunduk:    {f:['(｡•́︿•̀｡)ゞ','(´-ω-`)','(｡•́︿•̀｡)ゞ'], c:'#9aa8ff', ms:1800, move:'miring'},
+  kedinginan:{f:['(>ω<｡)','(＞﹏＜｡)','(>ω<｡)'], c:'#9fd8ff', ms:450, move:'geleng'},
+  kegerahan: {f:['(´～`；)','(￣o￣;)','(´～`；)'], c:'#ffb05c', ms:700, move:'ayun'},
+  berbisik:  {f:['(｡•̀ᴗ-)σ','(•̀ᴗ•́)σ','(｡•̀ᴗ-)σ'], c:'#e59bff', ms:900, move:'miring'},
+  merajuk:   {f:['(｡•́︿•̀｡)','(￣ε￣)','(｡•́︿•̀｡)'], c:'#ff8f9c', ms:1500, move:'geleng'},
+  menunjuk:  {f:['(☞ﾟヮﾟ)☞','( •̀_•́)☞'], c:'#8dffb2', ms:800, move:'miring'},
+  menari:    {f:['(〜￣▽￣)〜','〜(￣▽￣〜)','♪(┌・。・)┌'], c:'#7dffb2', ms:600, move:'ayun', deco:'♪'},
+  genit:     {f:['(´♡‿♡`)☆','(｡•̀ᴗ-)✧'], c:'#ff9ecb', ms:1400, move:'miring', deco:'♥'},
+  menghibur: {f:['(っ˘▽˘)っ♪','ヽ(・∀・)ﾉ'], c:'#ffe45c', ms:700, move:'pantul', deco:'♪'}
 };
 const IDLE = ['santai','santai','senyum','kalem','melamun','nyanyi','penasaran','nguap','kedipgoda','lirik','bosan','jahil','bangga','manja'];
 function feel(text){
@@ -870,15 +955,73 @@ function feel(text){
     ['kagum',/wow|wih|keren|indah|bagus/], ['lapar',/lapar|laper/],
     ['semangat',/semangat|ayo|bisa|ujian|kerja|belajar/], ['makan',/makan|masak|enak/],
     ['ngantuk',/ngantuk|capek|lelah|tidur/], ['kaget',/kaget|serius|masa sih/],
-    ['senang',/senang|asik|asyik|hore|libur|berhasil/], ['sapa',/\b(halo|hai|hei|dadah|pagi)\b/]];
+    ['senang',/senang|asik|asyik|hore|libur|berhasil/], ['sapa',/\b(halo|hai|hei|dadah|pagi)\b/],
+    ['curiga',/\b(curiga|mencurigai|kecurigaan|tumben|suspicious)\b/],
+    ['kesal',/\b(jengkel|sebal|frustrasi|annoyed)\b/],
+    ['gugup',/\b(gugup|grogi|deg-degan|cemas|nervous)\b/],
+    ['panik',/\b(panik|kalang kabut|gampar)\b/],
+    ['lega',/\b(lega|plong|akhirnya aman|napas lega)\b/],
+    ['rindu',/\b(rindu|merindukan|kangen banget)\b/],
+    ['murung',/\b(murung|galau|mendung|sendu)\b/],
+    ['sombong',/\b(sombong|congkak|jumawa|angkuh|pamer)\b/],
+    ['heran',/\b(heran|kok bisa|aneh ya|loh kok)\b/],
+    ['berharap',/\b(semoga|berharap|harapan|doakan)\b/],
+    ['kucing',/\b(kucing|meong|miaw|nyan)\b/],
+    ['kenyang',/\b(kenyang|kekenyangan|puas makan|perut penuh)\b/],
+    ['canggung',/\b(canggung|awkward|kikuk|risih)\b/],
+    ['jijik',/\b(jijik|muak|eneg|menjijikkan)\b/],
+    ['bengong',/\b(bengong|melongo|kosong pikir|blank)\b/],
+    ['takjub',/\b(takjub|menakjubkan|luar biasa|wow banget)\b/],
+    ['menyesal',/\b(menyesal|nyesel|maaf banget|salahku)\b/],
+    ['cuek',/\b(cuek|acuh|tidak peduli|gak peduli|bodo amat)\b/],
+    ['menolak',/\b(menolak|tolak|tidak mau|nggak mau|gak mau)\b/],
+    ['terpesona',/\b(terpesona|terpana|tersihir|mabuk kepayang)\b/],
+    ['menang',/\b(menang|lolos|kemenangan|viktori)\b/],
+    ['hormat',/\b(hormat|menghormati|salim|salam hormat)\b/],
+    ['berdoa',/\b(berdoa|doa|sholat|salat|beribadah|meditasi)\b/],
+    ['tunduk',/\b(tunduk|menunduk|kalah|menyerah)\b/],
+    ['kedinginan',/\b(kedinginan|dingin banget|brrr)\b/],
+    ['kegerahan',/\b(kegerahan|kepanasan|gerah|panas banget)\b/],
+    ['berbisik',/\b(berbisik|bisik|rahasia)\b/],
+    ['merajuk',/\b(merajuk|cemberut|merengut)\b/],
+    ['menunjuk',/\b(menunjuk|tunjukkan|lihat itu|di sana)\b/],
+    ['menari',/\b(menari|dansa|joget|tarian)\b/],
+    ['genit',/\b(genit|menggoda|godain)\b/],
+    ['menghibur',/\b(menghibur|hibur|lelucon)\b/]];
   return rules.find(r => r[1].test(t))?.[0] || null;
 }
 let jedaCoba = 0;
 for (const nama of Object.keys(MOODS)) {
   const b = document.createElement('button');
+  b.type = 'button';
   b.textContent = nama;
-  b.onclick = () => { S.preview = nama; clearTimeout(jedaCoba); jedaCoba = setTimeout(() => S.preview = null, 4000); };
+  b.onclick = () => { S.preview = nama; S.previewGestur = null; clearTimeout(jedaCoba); jedaCoba = setTimeout(() => S.preview = null, 4000); };
   $('ekspresi').append(b);
+}
+function isiGestur(){
+  const wadah = $('gestur');
+  if (!wadah || !modulTampilan?.GESTUR_VISUAL) return;
+  const label = {diam: 'diam', dengar: 'dengar', pikir: 'pikir', bicara: 'bicara', lambai: 'lambai', tepuk: 'tepuk',
+    hormat: 'hormat', tunduk: 'tunduk', doa: 'berdoa', tunjuk: 'tunjuk', hati: 'hati', buka: 'buka', tari: 'menari',
+    tutupmuka: 'tutup muka', mohon: 'memohon'};
+  let jedaPose = 0;
+  for (const nama of modulTampilan.GESTUR_VISUAL) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label[nama] || nama;
+    b.setAttribute?.('aria-pressed', 'false');
+    b.onclick = () => {
+      S.preview = null;
+      S.previewGestur = nama;
+      for (const lain of wadah.children || []) lain.setAttribute?.('aria-pressed', String(lain === b));
+      clearTimeout(jedaPose);
+      jedaPose = setTimeout(() => {
+        S.previewGestur = null;
+        for (const lain of wadah.children || []) lain.setAttribute?.('aria-pressed', 'false');
+      }, 4000);
+    };
+    wadah.append(b);
+  }
 }
 function setEmo(name, ms){ S.emo = name; S.emoUntil = Date.now() + ms; }
 
@@ -920,7 +1063,10 @@ function gesturWajah(status, name){
   if (status === 'berbicara') return 'bicara';
   if (status === 'berpikir') return 'pikir';
   if (status === 'mendengarkan') return 'dengar';
-  if (status === 'siap' && name === 'sapa') return 'lambai';
+  if (status === 'siap') return {
+    sapa: 'lambai', hormat: 'hormat', berdoa: 'doa', tunduk: 'tunduk', menunjuk: 'tunjuk', menari: 'tari',
+    menghibur: 'tepuk', genit: 'hati', merajuk: 'tutupmuka', kedinginan: 'tutupmuka', kegerahan: 'buka', berbisik: 'buka',
+  }[name] || 'diam';
   return 'diam';
 }
 function mood(t){
@@ -973,9 +1119,52 @@ function isiPanelGaya(){
   $('gaya').replaceChildren(...baris, awal);
 }
 let modeGen = 0;
+const TATA_BAWAAN = Object.freeze({x: 0, y: 0, skala: 1});
+function tataBersih(t) {
+  const angka = (v, b, a, z) => typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(z, v)) : b;
+  const o = t && typeof t === 'object' ? t : {};
+  return {x: angka(o.x, 0, -50, 50), y: angka(o.y, 0, -50, 50), skala: angka(o.skala, 1, .5, 2)};
+}
+function muatTata() {
+  let simpan = {};
+  try { simpan = JSON.parse(localStorage.getItem('tata1')) || {}; } catch {}
+  S.tata = {};
+  for (const nama of ['chibi', 'kaomoji', 'live2d', '3d']) S.tata[nama] = tataBersih(simpan[nama]);
+}
+muatTata();
+function tataMode(nama = S.mode) {
+  if (!S.tata) muatTata();
+  return S.tata[nama] || (S.tata[nama] = {...TATA_BAWAAN});
+}
+function simpanTata() { try { localStorage.setItem('tata1', JSON.stringify(S.tata)); } catch {} }
+function isiPanelPosisi() {
+  const t = tataMode();
+  const label = {chibi: 'Chibi', kaomoji: 'Kaomoji', live2d: 'Live2D', '3d': '3D'}[S.mode] || 'Kaomoji';
+  const el = id => $(id) || {};
+  const mode = el('posisimode');
+  if (mode.textContent !== undefined) mode.textContent = label;
+  const x = el('posisix'), y = el('posisiy'), skala = el('posisiskala');
+  const tx = el('posisixv'), ty = el('posisiyv'), ts = el('posisiskalav');
+  if (x.value !== undefined) {
+    x.value = t.x; y.value = t.y; skala.value = Math.round(t.skala * 100);
+  }
+  tx.textContent = (t.x > 0 ? '+' : '') + Math.round(t.x) + '%';
+  ty.textContent = (t.y > 0 ? '+' : '') + Math.round(t.y) + '%';
+  ts.textContent = Math.round(t.skala * 100) + '%';
+  const perbarui = () => {
+    S.tata[S.mode] = tataBersih({x: Number(x.value) || 0, y: Number(y.value) || 0, skala: (Number(skala.value) || 100) / 100});
+    simpanTata();
+    isiPanelPosisi();
+  };
+  x.oninput = perbarui;
+  y.oninput = perbarui;
+  skala.oninput = perbarui;
+  el('posisireset').onclick = () => { S.tata[S.mode] = {...TATA_BAWAAN}; simpanTata(); isiPanelPosisi(); };
+}
 function tampilMode(nama){
   S.mode = nama;
   $('panelgaya').hidden = nama !== 'chibi';
+  isiPanelPosisi();
   for (const b of $('mode').children) {
     const aktif = b.dataset.mode === nama;
     b.classList.toggle('aktif', aktif);
@@ -984,6 +1173,7 @@ function tampilMode(nama){
 }
 async function pilihMode(nama){
   const g = ++modeGen;
+  const label = {chibi: 'Chibi', live2d: 'Live2D', kaomoji: 'Kaomoji', '3d': '3D'}[nama] || 'Tampilan';
   try {
     const m = modulTampilan || await siapTampilan;
     if (!m) throw new Error('modul tampilan tidak tersedia');
@@ -995,6 +1185,20 @@ async function pilihMode(nama){
         renderer = baru;
       }
       isiPanelGaya();
+    } else if (nama === 'live2d') {
+      if (renderer?.nama !== 'live2d') {
+        try { renderer?.hentikan?.(); } catch {}
+        const baru = await m.muatLive2d();
+        if (g !== modeGen) { try { baru.hentikan?.(); } catch {} return; }
+        renderer = baru;
+      }
+    } else if (nama === '3d') {
+      if (renderer?.nama !== '3d') {
+        try { renderer?.hentikan?.(); } catch {}
+        const baru = await m.muat3d();
+        if (g !== modeGen) { try { baru.hentikan?.(); } catch {} return; }
+        renderer = baru;
+      }
     } else if (renderer?.nama !== 'kaomoji') {
       try { renderer?.hentikan?.(); } catch {}
       renderer = m.buatKaomoji(MOODS);
@@ -1010,7 +1214,7 @@ async function pilihMode(nama){
       renderer = m?.buatKaomoji?.(MOODS) || null;
     } catch {}
     if (g !== modeGen) return;
-    note('Mode Chibi gagal dimuat: ' + e.message + '; kembali ke Kaomoji.');
+    note(`Mode ${label} gagal dimuat: ` + e.message + '; kembali ke Kaomoji.');
   }
   if (g !== modeGen) return;
   try { localStorage.setItem('mode2', nama); } catch {}
@@ -1030,15 +1234,16 @@ function navigasiGrup(grup, data, e){
 }
 $('mode').addEventListener?.('keydown', e => navigasiGrup($('mode'), 'mode', e));
 for (const b of $('mode').children) if (b.dataset.mode) b.onclick = () => pilihMode(b.dataset.mode);
-siapTampilan = import('/tampilan.js').then(m => modulTampilan = m).catch(e => { note('Modul tampilan gagal dimuat: ' + e.message); return null; });
-pilihMode(localStorage.getItem('mode2') === 'kaomoji' ? 'kaomoji' : 'chibi');
+siapTampilan = import('/tampilan.js').then(m => { modulTampilan = m; isiGestur(); return m; }).catch(e => { note('Modul tampilan gagal dimuat: ' + e.message); return null; });
+const modeAwal = localStorage.getItem('mode2');
+pilihMode(['kaomoji', 'live2d', '3d'].includes(modeAwal) ? modeAwal : 'chibi');
 
 let drawTerakhir = 0;
 function draw(t){
   if (kurangiGerak && drawTerakhir && t - drawTerakhir < 95) { requestAnimationFrame(ts => draw(ts)); return; }
   drawTerakhir = t;
   const w = cv.width = cv.clientWidth, h = cv.height = cv.clientHeight;
-  const name = mood(t), status = statusWajah(), gestur = gesturWajah(status, name);
+  const name = mood(t), status = statusWajah(), gestur = S.previewGestur || gesturWajah(status, name);
   // orang jarang sampai ke tepi gambar, jadi arahnya diperkuat lalu dibatasi
   const batas = v => Math.max(-1, Math.min(1, v));
   const tidur = !S.awake;
@@ -1046,9 +1251,10 @@ function draw(t){
   const ty = !tidur && S.face ? batas(S.face.y*1.7) : 0;
   ex += (tx-ex)*.1; ey += (ty-ey)*.1;
   g.textAlign = 'center'; g.textBaseline = 'middle';
+  const tata = (S.tata && S.tata[S.mode]) || {x: 0, y: 0, skala: 1};
   try {
     if (!renderer) renderer = modulTampilan?.buatKaomoji?.(MOODS) || null;
-    renderer?.gambar?.(g, w, h, {mood: name, status, gestur, t, ex, ey, mulut: bukaMulut(t), tenang: kurangiGerak, gaya: gayaChibi});
+    renderer?.gambar?.(g, w, h, {mood: name, status, gestur, t, ex, ey, mulut: bukaMulut(t), tenang: kurangiGerak, gaya: gayaChibi, tata});
   } catch (e) {
     try { renderer?.hentikan?.(); } catch {}
     renderer = null;
@@ -1378,7 +1584,7 @@ siapPercakapan = import('/percakapan.js').then(m => {
 
 /* ---------- izin data dan sensor ---------- */
 const izinUI = [['izinkamera', 'kamera'], ['izinmikrofon', 'mikrofon'], ['izinsimpan', 'simpan'],
-  ['izincloudteks', 'cloudTeks'], ['izincloudkamera', 'cloudKamera']];
+  ['izincloudteks', 'cloudTeks'], ['izincloudkamera', 'cloudKamera'], ['izinkenali', 'kenali']];
 function tampilIzin(){
   if (!kebijakan) return;
   const nilai = kebijakan.semua();
@@ -1386,12 +1592,103 @@ function tampilIzin(){
   $('izinstatus').textContent = 'Izin aktif: ' + (Object.entries(nilai).filter(([, v]) => v).map(([k]) => k).join(', ') || 'tidak ada');
   tampilOtakAktif();
 }
+function kenalStatus(pesan){ const el = $('kenalstatus'); if (el) el.textContent = pesan || ''; }
+function renderKenalan(){
+  const wadah = $('kenalandaftar');
+  if (!wadah) return;
+  wadah.replaceChildren?.();
+  if (!daftarKenalan.length) {
+    const kosong = document.createElement('p');
+    kosong.textContent = 'Belum ada orang yang didaftarkan.';
+    wadah.append?.(kosong);
+    return;
+  }
+  for (const orang of daftarKenalan) {
+    const baris = document.createElement('div'), nama = document.createElement('span'), tombol = document.createElement('button');
+    nama.textContent = orang.nama;
+    tombol.type = 'button';
+    tombol.textContent = 'Hapus';
+    tombol.setAttribute?.('aria-label', 'Hapus data wajah ' + orang.nama);
+    tombol.onclick = () => hapusKenalan(orang.nama);
+    baris.append(nama, tombol);
+    wadah.append(baris);
+  }
+}
+function statusKenalanBawaan(){
+  if (!kebijakan) return 'Modul izin belum siap.';
+  if (!boleh('kenali')) return 'Pengenalan orang mati (bawaan). Data wajah yang pernah didaftarkan tetap tersimpan sampai dihapus.';
+  return daftarKenalan.length
+    ? `${daftarKenalan.length} orang terdaftar di browser ini. Vektor wajah tidak dikirim ke cloud.`
+    : 'Izin aktif, tetapi belum ada orang yang terdaftar.';
+}
+let siapKenalanTeks = '';
+function perbaruiSiapKenalan(){
+  const el = $('kenalsiap');
+  if (!el || !kebijakan) return;
+  let teks;
+  if (!boleh('kamera') || !kamera?.aktif) teks = 'Nyalakan kamera untuk melihat wajah.';
+  else if (!boleh('kenali')) teks = 'Aktifkan izin "Kenali orang di kamera" untuk mendaftarkan wajah.';
+  else {
+    const potret = kamera.potret?.();
+    teks = potret?.ok
+      ? 'Wajah siap didaftarkan. Isi nama lalu tekan Daftarkan wajah yang terlihat.'
+      : (potret?.alasan || 'Belum ada wajah yang bisa didaftarkan.');
+  }
+  if (teks !== siapKenalanTeks) { siapKenalanTeks = teks; el.textContent = teks; }
+}
+function tampilKenalan(pesan){
+  renderKenalan();
+  perbaruiSiapKenalan();
+  kenalStatus(pesan !== undefined ? pesan : statusKenalanBawaan());
+}
+function hapusKenalan(nama){
+  if (!kenalan) return;
+  if (!confirm(`Hapus data wajah "${nama}" dari browser ini?`)) return;
+  try {
+    const baru = kenalan.hapus(daftarKenalan, nama);
+    daftarKenalan = kenalan.simpan(baru);
+  } catch (e) { return kenalStatus(e.message || 'Gagal menghapus data wajah.'); }
+  const terdampak = !!S.sight?.dikenal?.nama && S.sight.dikenal.nama.toLowerCase() === String(nama).toLowerCase();
+  if (terdampak) kamera?.lupakanWajah?.();
+  if (terdampak && S.sight && kamera?.modul?.kalimat) $('seen').textContent = 'Ringly: ' + kamera.modul.kalimat(S.sight);
+  tampilKenalan(`Wajah "${nama}" dihapus dari browser ini.`);
+  note('Data wajah lokal dihapus: ' + nama);
+}
+function hapusSemuaKenalan(){
+  if (!kenalan) return;
+  if (!confirm('Hapus semua data wajah yang terdaftar di browser ini?')) return;
+  try { kenalan.hapusSemua(); } catch (e) { return kenalStatus(e.message || 'Gagal menghapus data wajah.'); }
+  daftarKenalan = [];
+  kamera?.lupakanWajah?.();
+  if (S.sight && kamera?.modul?.kalimat) $('seen').textContent = 'Ringly: ' + kamera.modul.kalimat(S.sight);
+  tampilKenalan('Semua data wajah lokal dihapus.');
+  note('Semua data wajah lokal dihapus.');
+}
+function daftarkanKenalan(){
+  if (!kenalan) return kenalStatus('Modul pengenalan lokal belum siap.');
+  if (!kebijakan || !boleh('kenali')) return kenalStatus('Aktifkan izin "Kenali orang di kamera" dulu.');
+  if (!boleh('kamera') || !kamera?.aktif) return kenalStatus('Nyalakan kamera dulu, lalu hadapkan satu wajah.');
+  const nama = (kenalan.rapiNama ? kenalan.rapiNama($('kenalanama').value) : String($('kenalanama').value || '').trim());
+  if (!nama) return kenalStatus('Nama harus 1–30 karakter.');
+  const potret = kamera.potret?.();
+  if (!potret?.ok) return kenalStatus(potret?.alasan || 'Belum ada wajah yang bisa didaftarkan.');
+  try {
+    const baru = kenalan.tambah(daftarKenalan, nama, potret.embedding);
+    daftarKenalan = kenalan.simpan(baru);
+  } catch (e) { return kenalStatus(e.message || 'Gagal mendaftarkan wajah.'); }
+  $('kenalanama').value = '';
+  kamera.lupakanWajah?.();
+  if (S.sight && kamera?.modul?.kalimat) $('seen').textContent = 'Ringly: ' + kamera.modul.kalimat(S.sight);
+  tampilKenalan(`Wajah untuk "${nama}" disimpan lokal di browser ini.`);
+  note('Wajah terdaftar secara lokal: ' + nama);
+}
 async function terapkanIzin(kunci, nilai){
   if (!kebijakan) return;
   kebijakan.ubah({[kunci]: nilai});
   if (kunci === 'kamera' && !nilai) {
     kamera?.matikan(); mata = null; S.stream = null; S.detector = null; S.sight = null; S.sightAt = 0; S.face = null;
     $('seen').textContent = 'Kamera dimatikan oleh izin'; $('rinci').textContent = ''; $('ulangkamera').hidden = true;
+    perbaruiSiapKenalan();
     if (S.busy && S.kameraDiCloud) {
       hentikan();
       note('Izin kamera dicabut; permintaan kamera yang berjalan dihentikan.');
@@ -1403,6 +1700,16 @@ async function terapkanIzin(kunci, nilai){
     $('ulangmik').hidden = true;
     note('Mikrofon dimatikan oleh izin.');
     micState();
+  }
+  if (kunci === 'kenali' && !nilai) {
+    kamera?.lupakanWajah?.();
+    if (S.sight && kamera?.modul?.kalimat) $('seen').textContent = 'Ringly: ' + kamera.modul.kalimat(S.sight);
+    if (kenalan) tampilKenalan('Pengenalan orang dimatikan. Data wajah tetap tersimpan sampai kamu menghapusnya.');
+    note('Pengenalan orang dimatikan; wajah tidak lagi dicocokkan.');
+  }
+  if (kunci === 'kenali' && nilai) {
+    if (kenalan) tampilKenalan(boleh('kamera') ? 'Pengenalan orang lokal aktif. Hanya wajah terdaftar yang dicocokkan.' : 'Izin aktif; nyalakan kamera agar wajah bisa dicocokkan.');
+    note('Pengenalan orang lokal aktif; vektor wajah tidak dikirim ke cloud.');
   }
   if ((kunci === 'cloudTeks' || kunci === 'cloudKamera') && !nilai && (S.busy || S.talking)) {
     hentikan();
@@ -1417,16 +1724,29 @@ async function terapkanIzin(kunci, nilai){
 const siapKebijakan = import('/kebijakan.js').then(m => {
   kebijakan = m; m.muatUlang(); tampilIzin();
   for (const [id, kunci] of izinUI) $(id).onchange = () => terapkanIzin(kunci, $(id).checked);
+  if (kenalan) tampilKenalan();
   return m;
 }).catch(e => { $('izinstatus').textContent = 'Modul izin gagal dimuat: ' + e.message; return null; });
+const siapKenalan = import('/kenalan.js').then(m => {
+  kenalan = m;
+  try { daftarKenalan = m.muat(); } catch { daftarKenalan = []; }
+  if (kebijakan) tampilKenalan(); else renderKenalan();
+  return m;
+}).catch(e => { kenalStatus('Modul pengenalan lokal gagal dimuat: ' + e.message); return null; });
+$('kenaldaftar').onclick = daftarkanKenalan;
+$('kenalhapus').onclick = hapusSemuaKenalan;
+$('kenalanama').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); daftarkanKenalan(); } };
 siapIndera = import('/indera.js').then(async m => {
   await siapKebijakan;
+  await siapKenalan;
   kamera = m.buatKamera({video, kanvas: $('view'), state: S, boleh,
+    daftarKenalan: () => daftarKenalan,
     saatPengamatan: (hasil, ringkasan, ms) => {
       M.deteksi++; M.deteksiMs = ms;
       $('seen').textContent = 'Ringly: ' + kamera.modul.kalimat(ringkasan);
       $('rinci').textContent = kamera.modul.rinci(hasil);
       $('ulangkamera').hidden = true;
+      perbaruiSiapKenalan();
       react(ringkasan);
     },
     saatStatus: pesan => { $('seen').textContent = pesan; if (/gagal|macet/.test(pesan)) $('ulangkamera').hidden = false; }});

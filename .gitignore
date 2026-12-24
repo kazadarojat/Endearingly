@@ -1,6 +1,10 @@
 # Model dan biner besar (diunduh terpisah, melebihi batas GitHub)
 stt/
 supertonic/onnx/
+live2d/core/
+live2d/models/
+vrm/core/
+vrm/models/
 *.log
 .qoder/
 data/

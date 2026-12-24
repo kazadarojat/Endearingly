@@ -43,6 +43,8 @@ if ($Buka) {
     }
 }
 $root = Join-Path $PSScriptRoot 'supertonic'
+$live2dRoot = Join-Path $PSScriptRoot 'live2d'
+$vrmRoot = Join-Path $PSScriptRoot 'vrm'
 # pendengaran: Qwen3-ASR lewat llama-server, hanya bisa diakses dari laptop ini
 $stt = Join-Path $PSScriptRoot 'stt'
 $exe = Join-Path $stt 'llama\llama-server.exe'
@@ -75,7 +77,13 @@ $pengumpul = [PowerShell]::Create().AddScript({
     }
 }).AddArgument($stat)
 $null = $pengumpul.BeginInvoke()
-$types = @{ '.js'='text/javascript'; '.json'='application/json'; '.onnx'='application/octet-stream' }
+$types = @{
+    '.js' = 'text/javascript'; '.json' = 'application/json'; '.onnx' = 'application/octet-stream'
+    '.moc3' = 'application/octet-stream'; '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.jpeg' = 'image/jpeg'
+    '.wav' = 'audio/wav'; '.mp3' = 'audio/mpeg'; '.ogg' = 'audio/ogg'
+    '.vert' = 'text/plain; charset=utf-8'; '.frag' = 'text/plain; charset=utf-8'; '.wasm' = 'application/wasm'
+    '.vrm' = 'model/gltf-binary'
+}
 while ($listener.IsListening) {
     $ctx = $listener.GetContext()
     try {
@@ -141,6 +149,28 @@ while ($listener.IsListening) {
                 continue
             }
             $ctx.Response.ContentType = $types[[IO.Path]::GetExtension($file)]
+        }
+        if ($path.StartsWith('/live2d/')) {
+            # hanya aset Live2D dengan ekstensi yang dikenal yang boleh dibaca
+            $file = [IO.Path]::GetFullPath((Join-Path $live2dRoot $path.Substring('/live2d/'.Length)))
+            $ext = [IO.Path]::GetExtension($file).ToLowerInvariant()
+            if (-not $file.StartsWith($live2dRoot + '\', [StringComparison]::OrdinalIgnoreCase) -or -not $types.ContainsKey($ext) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
+                $ctx.Response.StatusCode = 404
+                $ctx.Response.Close()
+                continue
+            }
+            $ctx.Response.ContentType = $types[$ext]
+        }
+        if ($path.StartsWith('/vrm/')) {
+            # hanya aset runtime/model 3D dengan ekstensi yang dikenal yang boleh dibaca
+            $file = [IO.Path]::GetFullPath((Join-Path $vrmRoot $path.Substring('/vrm/'.Length)))
+            $ext = [IO.Path]::GetExtension($file).ToLowerInvariant()
+            if (-not $file.StartsWith($vrmRoot + '\', [StringComparison]::OrdinalIgnoreCase) -or -not $types.ContainsKey($ext) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
+                $ctx.Response.StatusCode = 404
+                $ctx.Response.Close()
+                continue
+            }
+            $ctx.Response.ContentType = $types[$ext]
         }
         if ($path -match '^/[A-Za-z0-9_-]+\.js$') {
             # modul JS di folder utama (otak.js, ingatan.js, dst.)

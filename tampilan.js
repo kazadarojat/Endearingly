@@ -3,13 +3,18 @@
 // Tidak ada akses ke memori, izin, atau percakapan di modul ini.
 
 export const STATUS_VISUAL = Object.freeze(['tidur', 'siap', 'mendengarkan', 'berpikir', 'berbicara']);
-export const GESTUR_VISUAL = Object.freeze(['diam', 'dengar', 'pikir', 'bicara', 'lambai']);
+export const GESTUR_VISUAL = Object.freeze(['diam', 'dengar', 'pikir', 'bicara', 'lambai', 'tepuk', 'hormat', 'tunduk',
+  'doa', 'tunjuk', 'hati', 'buka', 'tari', 'tutupmuka', 'mohon']);
+const GESTUR_MOOD = Object.freeze({
+  sapa: 'lambai', hormat: 'hormat', berdoa: 'doa', tunduk: 'tunduk', menunjuk: 'tunjuk', menari: 'tari',
+  menghibur: 'tepuk', genit: 'hati', merajuk: 'tutupmuka', kedinginan: 'tutupmuka', kegerahan: 'buka', berbisik: 'buka',
+});
 
 function gesturBawaan(status, mood) {
   if (status === 'berbicara') return 'bicara';
   if (status === 'berpikir') return 'pikir';
   if (status === 'mendengarkan') return 'dengar';
-  if (status === 'siap' && mood === 'sapa') return 'lambai';
+  if (status === 'siap') return GESTUR_MOOD[mood] || 'diam';
   return 'diam';
 }
 
@@ -31,8 +36,18 @@ export function normalisasiVisual(sumber = {}) {
   };
 }
 
+function bacaTata(t) {
+  const angka = (v, b) => typeof v === 'number' && Number.isFinite(v) ? v : b;
+  const o = t && typeof t === 'object' ? t : {};
+  return {
+    x: Math.max(-50, Math.min(50, angka(o.x, 0))),
+    y: Math.max(-50, Math.min(50, angka(o.y, 0))),
+    skala: Math.max(.5, Math.min(2, angka(o.skala, 1))),
+  };
+}
+
 export function buatKaomoji(moods) {
-  let cur = 'tidur', prev = 'tidur', since = 0;
+  let cur = 'tidur', prev = 'tidur', since = 0, tataKini = bacaTata();
   const fontOf = (g, px) => g.font = `${px}px "Segoe UI","Yu Gothic UI","Segoe UI Symbol","Nirmala UI",sans-serif`;
 
   function lukisWajah(g, text, size, ex, ey) {
@@ -62,7 +77,7 @@ export function buatKaomoji(moods) {
     return daftar[((langkah % daftar.length) + daftar.length) % daftar.length];
   }
 
-  function paint(g, name, t, alpha, w, h, ex, ey, awal, v) {
+  function paint(g, name, t, alpha, w, h, ex, ey, awal, v, tata) {
     const m = moods[name] || moods.santai;
     const text = teksUntuk(m, t, awal, v.buka, v.status, v.tenang);
     const daftar = Array.isArray(m.f) && m.f.length ? m.f : ['(・_・)'];
@@ -81,9 +96,9 @@ export function buatKaomoji(moods) {
     }
     g.save();
     g.globalAlpha = alpha;
-    g.translate(w / 2 + ex * w * .13 + x, h * .45 + ey * h * .11 + y);
+    g.translate(w / 2 + ex * w * .13 + tata.x * w / 100 + x, h * .45 + ey * h * .11 - tata.y * h / 100 + y);
     g.rotate(angle + ex * .07);
-    const breath = v.tenang ? 1 : 1 + Math.sin(s * 1.5) * .008;
+    const breath = (v.tenang ? 1 : 1 + Math.sin(s * 1.5) * .008) * tata.skala;
     g.scale(breath, breath);
     g.fillStyle = g.shadowColor = m.c; g.shadowBlur = size * .12;
     lukisWajah(g, text, size, ex, ey);
@@ -119,26 +134,65 @@ export function buatKaomoji(moods) {
     nama: 'kaomoji',
     gambar(g, w, h, o = {}) {
       const v = normalisasiVisual(o);
+      const tata = bacaTata(o.tata);
+      tataKini = tata;
       const name = moods[v.mood] ? v.mood : 'santai';
       if (name !== cur) { prev = cur; cur = name; since = v.t; }
       g.textAlign = 'center'; g.textBaseline = 'middle';
       const k = v.tenang || /kedip/.test(cur + prev) ? 1 : Math.min(1, (v.t - since) / 350);
       const buka = v.status === 'berbicara' && v.mulut > .06;
       const info = {...v, buka};
-      if (prev !== cur && k < 1) paint(g, prev, v.t, 1 - k, w, h, v.ex, v.ey, since, info);
-      paint(g, cur, v.t, k, w, h, v.ex, v.ey, since, info);
+      if (prev !== cur && k < 1) paint(g, prev, v.t, 1 - k, w, h, v.ex, v.ey, since, info, tata);
+      paint(g, cur, v.t, k, w, h, v.ex, v.ey, since, info, tata);
       hias(g, cur, v.t, w, h, k, v);
       statusTeks(g, v.status, w, h, k);
     },
     kena(x, y, w, h, ex = 0, ey = 0) {
-      const dx = x - w / 2 - ex * w * .13, dy = y - h * .45 - ey * h * .11;
+      const t = tataKini;
+      const dx = (x - w / 2 - ex * w * .13 - t.x * w / 100) / t.skala;
+      const dy = (y - h * .45 - ey * h * .11 + t.y * h / 100) / t.skala;
       if (Math.abs(dx) > w * .33 || Math.abs(dy) > h * .15) return null;
       return {zona: dy < -h * .035 ? 'kepala' : Math.abs(dx) > w * .14 ? 'pipi' : 'hidung'};
     },
     pegang() {},
     lepas() {},
-    hentikan() { cur = prev = 'tidur'; since = 0; },
+    hentikan() { cur = prev = 'tidur'; since = 0; tataKini = bacaTata(); },
   };
+}
+
+function bungkusLive2d(c) {
+  return {
+    nama: 'live2d',
+    gambar(g, w, h, o = {}) {
+      const v = normalisasiVisual(o);
+      c.gambar(g, w, h, o.tata ? {...v, tata: o.tata} : v);
+    },
+    kena: (x, y, w, h, ex, ey) => c.kena(x, y, w, h, ex, ey),
+    pegang: (hit, x, y) => c.pegang(hit, x, y),
+    lepas: () => c.lepas(),
+    hentikan() { try { (c.hentikan || c.lepas)?.call(c); } catch {} },
+  };
+}
+
+let modulLive2d = null, hiyoriGagal = false;
+export async function muatLive2d(impor = null) {
+  if (!impor && !hiyoriGagal && typeof document !== 'undefined') {
+    try {
+      const h = await import('/hiyori.js');
+      return await h.muatHiyori();
+    } catch (e) {
+      hiyoriGagal = true;
+      console.warn?.('Hiyori tidak tersedia, memakai rig vektor:', e?.message || e);
+    }
+  }
+  if (!modulLive2d) modulLive2d = await (impor ? impor() : import('/live2d.js'));
+  return bungkusLive2d(modulLive2d);
+}
+
+let modul3d = null;
+export async function muat3d(impor = null) {
+  if (!modul3d) modul3d = await (impor ? impor() : import('/live3d.js'));
+  return await modul3d.muatTigaD();
 }
 
 let modulChibi = null;
@@ -151,7 +205,8 @@ export async function muatChibi(impor = null) {
     bawaan: c.BAWAAN,
     gambar(g, w, h, o = {}) {
       const v = normalisasiVisual(o);
-      c.gambar(g, w, h, {...v, gaya: o.gaya || {}});
+      const gaya = o.gaya || {};
+      c.gambar(g, w, h, o.tata ? {...v, gaya, tata: o.tata} : {...v, gaya});
     },
     kena: (x, y) => c.kena(x, y),
     pegang: (hit, x, y) => c.pegang(hit, x, y),

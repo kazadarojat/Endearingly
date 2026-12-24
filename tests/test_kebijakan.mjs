@@ -23,7 +23,7 @@ const stateAwal = {
 };
 
 test('permission defaults separate capture, cloud, storage and action', () => {
-  assert.deepEqual(keb.semua(), {kamera: true, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: false});
+  assert.deepEqual(keb.semua(), {kamera: true, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: false, kenali: false});
   assert.equal(keb.periksa('kamera', 'ambil'), true);
   assert.equal(keb.periksa('kamera', 'cloud'), false);
   assert.equal(keb.periksa('mikrofon', 'cloud'), true);
@@ -32,6 +32,20 @@ test('permission defaults separate capture, cloud, storage and action', () => {
   assert.equal(keb.periksa('kamera', 'tindakan'), false);
   assert.equal(keb.periksa('teks', 'tindakan'), false);
   assert.equal(keb.periksa('tidak-ada', 'cloud'), false);
+  assert.equal(keb.boleh('kenali'), false);
+});
+
+test('local face recognition permission is separate and never grants cloud access', () => {
+  keb.ubah({kenali: true});
+  assert.equal(keb.boleh('kenali'), true);
+  assert.equal(keb.periksa('kamera', 'cloud'), false);
+  assert.equal(keb.periksa('kamera', 'ambil'), true);
+  assert.equal(keb.periksa('mikrofon', 'cloud'), true);
+  keb.ubah({kamera: false, kenali: true});
+  assert.equal(keb.boleh('kenali'), true);
+  assert.equal(keb.periksa('kamera', 'ambil'), false);
+  keb.ubah({kenali: false});
+  assert.equal(keb.boleh('kenali'), false);
 });
 
 test('camera and microphone capture permissions gate every cloud path', () => {
@@ -50,10 +64,13 @@ test('camera and microphone capture permissions gate every cloud path', () => {
 
 test('permission changes persist, reject unknown keys and recover from corrupt storage', () => {
   keb.ubah({cloudKamera: true, kamera: false, tidakDikenal: true, simpan: 'ya'});
-  assert.deepEqual(keb.semua(), {kamera: false, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: true});
+  assert.deepEqual(keb.semua(), {kamera: false, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: true, kenali: false});
   assert.match(store.get(keb.KUNCI), /"cloudKamera":true/);
+  keb.ubah({kenali: true});
+  assert.match(store.get(keb.KUNCI), /"kenali":true/);
   keb.muatUlang();
   assert.equal(keb.periksa('kamera', 'cloud'), false);
+  assert.equal(keb.boleh('kenali'), true);
   store.set(keb.KUNCI, '{rusak');
   assert.deepEqual(keb.muatUlang(), keb.BAWAAN);
 });

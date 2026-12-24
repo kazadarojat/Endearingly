@@ -67,7 +67,41 @@ const RUPA = {
   jempol:    ['kedip1', 'lebar', null, 1, 'jempol', 'kilau', .08],
   peace:     ['senang', 'lebar', null, 1, 'peace', 'kilau', -.08],
   cium:      ['kedip1', 'cium', null, 2, 'mulut', 'hati', -.08],
-  manja:     ['berkaca', 'kucing', 'sedih', 2, 'malu', 'hati', .13],};
+  manja:     ['berkaca', 'kucing', 'sedih', 2, 'malu', 'hati', .13],
+  curiga:    ['setengah', 'datar', 'naik', 0, 'pinggang', 'tanya', .11],
+  kesal:     ['setengah', 'manyun', 'marah', 1, 'pinggang', 'keringat', -.07],
+  gugup:     ['buka', 'gelombang', 'sedih', 2, 'dada', 'keringat', .04],
+  lega:      ['senang', 'lebar', 'naik', 1, 'dada', 'kilau', .04],
+  rindu:     ['berkaca', 'kecil', 'sedih', 2, 'dada', 'hati', -.08],
+  murung:    ['setengah', 'sedih', 'sedih', 0, 'dagu', 'suram', .1],
+  panik:     ['kaget', 'teriak', 'sedih', 0, 'kaget', 'seru', 0],
+  sombong:   ['setengah', 'kucing', 'naik', 1, 'pinggang', 'kilau', -.11],
+  heran:     ['buka', 'datar', 'naik', 0, 'pipi', 'tanya', -.1],
+  berharap:  ['bintang', 'senyum', 'sedih', 2, 'dada', 'kilau', .08],
+  kucing:    ['senang', 'kucing', 'naik', 2, 'pipi', 'hati', -.08],
+  kenyang:   ['tutup', 'kucing', null, 2, 'perut', 'kilau', -.05],
+  canggung:  ['buka', 'gelombang', 'sedih', 2, 'kepala', 'keringat', -.08],
+  jijik:     ['setengah', 'melet', 'marah', 0, 'silang', 'suram', -.09],
+  bengong:   ['buka', 'datar', null, 0, 'dagu', 'titik', .09],
+  takjub:    ['bintang', 'o', 'naik', 2, 'pipi', 'kilau', -.07],
+  menyesal:  ['berkaca', 'sedih', 'sedih', 1, 'dada', 'suram', .08],
+  cuek:      ['setengah', 'datar', 'naik', 0, 'silang', 'titik', -.08],
+  menolak:   ['tutup', 'manyun', 'marah', 0, 'silang', 'marah', -.06],
+  setuju:    ['senang', 'lebar', 'naik', 1, 'dagu', 'kilau', .04],
+  terpesona: ['hati', 'kucing', 'naik', 2, 'pipi', 'hati', .07],
+  menang:    ['bintang', 'lebar', 'naik', 1, 'girang', 'kilau', -.04],
+  hormat:    ['tutup', 'senyum', null, 1, 'hormat', null, .12],
+  berdoa:    ['tutup', 'kecil', null, 1, 'doa', null, .1],
+  tunduk:    ['setengah', 'kecil', 'sedih', 1, 'tunduk', 'suram', .2],
+  kedinginan:['garis', 'gelombang', 'sedih', 0, 'gigil', 'keringat', -.06],
+  kegerahan: ['setengah', 'o', 'sedih', 2, 'kipas', 'keringat', .08],
+  berbisik:  ['kedip1', 'kecil', 'naik', 1, 'bisik', null, .14],
+  merajuk:   ['tutup', 'manyun', 'marah', 1, 'pinggang', 'titik', -.11],
+  menunjuk:  ['buka', 'o', 'naik', 0, 'tunjuk', 'seru', .04],
+  menari:    ['senang', 'lebar', null, 1, 'tari', 'not', 0],
+  genit:     ['kedip1', 'kucing', 'naik', 2, 'pipi', 'hati', -.13],
+  menghibur: ['gembira', 'lebar', 'naik', 1, 'tepuk', 'kilau', .06],
+};
 
 // posisi tangan [kiri x, y, kanan x, y]
 const POSE = {
@@ -94,12 +128,35 @@ const POSE = {
   peace:    [-64, 214, 80, 84],
   dengar:   [-64, 214, 90, 68],
   pikir:    [-16, 170, 24, 102],
+  tepuk:    [-22, 142, 22, 142],
+  hormat:   [-64, 214, 58, 58],
+  tunduk:   [-16, 150, 16, 150],
+  doa:      [-12, 132, 12, 132],
+  tunjuk:   [-64, 214, 108, 118],
+  hati:     [-24, 118, 24, 118],
+  buka:     [-112, 118, 112, 118],
+  tari:     [-112, 70, 104, 92],
+  tutupmuka:[-36, 76, 36, 76],
+  mohon:    [-14, 104, 14, 116],
+  gigil:    [24, 156, -24, 164],
+  kipas:    [-64, 214, 62, 82],
+  bisik:    [-64, 214, 26, 92],
 };
 const tangan = [...POSE.diam];
 let lalu = 0, moodLalu = '', ganti = 0, gaya = BAWAAN;
 
 // sentuhan: posisi bagian tubuh diingat dari bingkai terakhir
 let mBadan = null, mKepala = null, pegangan = null;
+const tataDari = t => {
+  const n = (v, b) => typeof v === 'number' && Number.isFinite(v) ? v : b;
+  const o = t && typeof t === 'object' ? t : {};
+  return {
+    x: Math.max(-50, Math.min(50, n(o.x, 0))),
+    y: Math.max(-50, Math.min(50, n(o.y, 0))),
+    skala: Math.max(.5, Math.min(2, n(o.skala, 1))),
+  };
+};
+
 const lokal = (m, x, y) => m.inverse().transformPoint(new DOMPoint(x, y));
 export function kena(x, y) {
   if (!mKepala) return null;
@@ -131,7 +188,7 @@ export function gambar(g, w, h, o = {}) {
   if (mood === 'kedip') mood = 'santai';
   gaya = {...BAWAAN, ...pilihan};
   const [mata, bibir, alis, rona = 0, poseMood = 'diam', efek = null, condong = 0] = RUPA[mood] || RUPA.santai;
-  const pose = gestur && ['dengar', 'pikir', 'bicara', 'lambai'].includes(gestur) && POSE[gestur] ? gestur : poseMood;
+  const pose = gestur && gestur !== 'diam' && POSE[gestur] ? gestur : poseMood;
   const buka = (status === null || status === 'berbicara') && Number.isFinite(mulut) ? Math.max(0, Math.min(1, mulut)) : 0;
   const d = tenang ? 0 : t / 1000, halus = tenang ? 1 : Math.min(1, Math.max(0, t - lalu) / 110);
   lalu = t;
@@ -148,17 +205,18 @@ export function gambar(g, w, h, o = {}) {
 
   // setiap ganti suasana badannya memantul sebentar
   const umur = tenang ? 0 : Math.max(0, t - ganti), pantul = !tenang && umur < 600 ? Math.sin(umur / 600 * Math.PI * 3) * (1 - umur / 600) : 0;
-  const riang = !tenang && (mood === 'senang' || mood === 'ketawa' || mood === 'semangat');
-  const lompat = tenang ? 0 : (riang ? -Math.abs(Math.sin(d * 5)) * 18 : 0) + (mood === 'kaget' && umur < 500 ? -Math.sin(umur / 500 * Math.PI) * 34 : 0);
-  const ayun = tenang ? 0 : mood === 'nyanyi' || mood === 'peluk' || mood === 'sayang' ? Math.sin(d * 2) * .075 : mood === 'malu' ? Math.sin(d * 3) * .045 : 0;
-  const getar = tenang ? 0 : mood === 'ngambek' ? Math.sin(d * 26) * (Math.sin(d * 2.2) > .5 ? 3 : 0) : mood === 'takut' || mood === 'marah' ? Math.sin(d * 34) * 2.5 : 0;
+  const riang = !tenang && (mood === 'senang' || mood === 'ketawa' || mood === 'semangat' || mood === 'lega' || mood === 'setuju' || mood === 'menang' || mood === 'menari' || mood === 'menghibur');
+  const lompat = tenang ? 0 : (riang ? -Math.abs(Math.sin(d * 5)) * 18 : 0) + (mood === 'kaget' && umur < 500 ? -Math.sin(umur / 500 * Math.PI) * 34 : (mood === 'takjub' || mood === 'panik') && umur < 500 ? -Math.sin(umur / 500 * Math.PI) * 14 : 0);
+  const ayun = tenang ? 0 : mood === 'nyanyi' || mood === 'peluk' || mood === 'sayang' || mood === 'rindu' || mood === 'terpesona' || mood === 'menari' ? Math.sin(d * 2) * .075 : mood === 'malu' || mood === 'gugup' ? Math.sin(d * 3) * .045 : 0;
+  const getar = tenang ? 0 : mood === 'ngambek' || mood === 'kesal' ? Math.sin(d * 26) * (Math.sin(d * 2.2) > .5 ? 3 : 0) : mood === 'takut' || mood === 'marah' || mood === 'gugup' || mood === 'panik' || mood === 'canggung' ? Math.sin(d * 34) * 2.5 : mood === 'kedinginan' ? Math.sin(d * 38) * 1.4 : 0;
   const nafas = tenang ? 0 : Math.sin(d * 1.8) * 2;
-  const skala = Math.min(w / 340, h / 500);
+  const tata = tataDari(o.tata);
+  const skala = Math.min(w / 340, h / 500) * tata.skala;
 
   if (gaya.latar === 'langit') langit(g, w, h, d);
 
   g.save();
-  g.translate(w / 2 + ex * w * .03, h * .5);
+  g.translate(w / 2 + ex * w * .03 + tata.x / 100 * w, h * .5 - tata.y / 100 * h);
   g.scale(skala, skala);
   g.translate(getar, -135);
   if (mood === 'jaga') { g.translate(0, 135); g.scale(.93, .93); g.translate(0, -135); } // mundur sedikit
@@ -177,12 +235,13 @@ export function gambar(g, w, h, o = {}) {
   g.translate(0, -368);
 
   // kepala menoleh dan miring mengikuti arah pandang dan suasana
-  const miring = tenang ? ex * .08 + condong
-    : ex * .08 + Math.sin(d * .7) * .022 + condong + (mood === 'ngantuk' || mood === 'tidur' ? Math.sin(d * 1.1) * .03 : 0)
+  const miring = tenang ? ex * .08 + condong + (pose === 'tunduk' ? .16 : pose === 'doa' ? .08 : pose === 'tutupmuka' ? -.06 : 0)
+    : ex * .08 + Math.sin(d * .7) * .022 + condong + (pose === 'tunduk' ? .16 : pose === 'doa' ? .08 : pose === 'tutupmuka' ? -.06 : 0)
+      + (mood === 'ngantuk' || mood === 'tidur' ? Math.sin(d * 1.1) * .03 : 0)
       + (mood === 'bicara' ? Math.sin(d * 2.3) * .035 : 0) + (mood === 'pusing' ? Math.sin(d * 3) * .13 : 0);
   const kepala = isi => {
     g.save();
-    g.translate(0, 90); g.rotate(miring); g.translate(ex * 5, ey * 4 + nafas * .6 + (mood === 'bicara' ? Math.sin(d * 4.6) * 1.2 : 0));
+    g.translate(0, 90); g.rotate(miring); g.translate(ex * 5, ey * 4 + nafas * .6 + (pose === 'tunduk' ? 10 : pose === 'doa' ? 4 : pose === 'mohon' ? 5 : 0) + (mood === 'bicara' ? Math.sin(d * 4.6) * 1.2 : 0));
     g.scale(.8, .8); g.translate(0, -90); // kepala lebih kecil dari badan
     mKepala = g.getTransform();
     isi();
@@ -198,10 +257,22 @@ export function gambar(g, w, h, o = {}) {
     wajah(g, {mata, bibir, alis, rona, ex, ey, mulut: buka, kedip, d});
     rambutDepan(g, ex, d, goyang, mood, umur);
   });
-  lengan(g, -1, tangan[0], tangan[1], nafas);
-  const gerak = pose === 'lambai' ? [Math.sin(d * 10) * 18, 0] : pose === 'bicara' ? [Math.sin(d * 3) * 10, Math.sin(d * 4.7) * 12]
-    : pose === 'semangat' ? [0, Math.sin(d * 9) * 9] : [0, 0];
-  lengan(g, 1, tangan[2] + gerak[0], tangan[3] + gerak[1], nafas, pose === 'jempol' || pose === 'peace' ? pose : null);
+  const gerak = tenang ? [0, 0, 0, 0]
+    : pose === 'lambai' ? [Math.sin(d * 10) * 18, 0, 0, 0]
+    : pose === 'bicara' ? [Math.sin(d * 3) * 10, Math.sin(d * 4.7) * 12, Math.sin(d * 2.7) * 8, Math.cos(d * 3.4) * 7]
+    : pose === 'semangat' ? [0, Math.sin(d * 9) * 9, 0, 0]
+    : pose === 'tepuk' ? [0, Math.sin(d * 9) * 4, 0, Math.sin(d * 9) * 4]
+    : pose === 'tari' ? [Math.sin(d * 5) * 20, Math.sin(d * 6) * 12, -Math.sin(d * 5) * 20, Math.sin(d * 6 + 1) * 12]
+    : pose === 'kipas' ? [Math.sin(d * 9) * 14, Math.cos(d * 9) * 8, 0, 0]
+    : pose === 'gigil' ? [Math.sin(d * 30) * 2, 0, -Math.sin(d * 30) * 2, 0]
+    : pose === 'mohon' ? [0, Math.sin(d * 7) * 4, 0, Math.sin(d * 7) * 4]
+    : [0, 0, 0, 0];
+  if (!tenang && pose === 'tepuk') {
+    const rapat = Math.abs(Math.sin(d * 9)) * 14;
+    gerak[0] = -rapat; gerak[2] = rapat;
+  }
+  lengan(g, -1, tangan[0] + gerak[2], tangan[1] + gerak[3], nafas, pose === 'buka' || pose === 'tepuk' ? 'buka' : pose === 'hati' ? 'hati' : null);
+  lengan(g, 1, tangan[2] + gerak[0], tangan[3] + gerak[1], nafas, ['jempol', 'peace', 'tunjuk', 'hati', 'buka'].includes(pose) ? pose : null);
   if (efek) { g.translate(0, 90); g.scale(.8, .8); g.translate(0, -90); hiasanEfek(g, efek, d); }
   g.restore();
 }
@@ -400,7 +471,24 @@ function lengan(g, sisi, x, y, nafas, isyarat) {
     bentuk(g, KULIT, () => g.ellipse(0, 0, 10, 10, 0, 0, 7), 1.6);
     return g.restore();
   }
+  if (isyarat === 'hati') {
+    bentuk(g, '#ff7da8', () => jalurHati(g, 0, -2, .42), 1.8, TEPI);
+    goresan(g, 'rgba(255,255,255,.45)', 1.6, () => { g.moveTo(-6, -8); g.quadraticCurveTo(-2, -13, 2, -11); });
+    return g.restore();
+  }
+  if (isyarat === 'buka') {
+    for (const k of [-1, 0, 1]) { g.save(); g.rotate(k * .32); bentuk(g, KULIT, () => g.roundRect(-3.5, -25, 7, 21, 3.5), 1.5); g.restore(); }
+    bentuk(g, KULIT, () => g.ellipse(0, 0, 10.5, 10.5, 0, 0, 7), 1.6);
+    return g.restore();
+  }
   g.rotate(Math.atan2(uy, ux));
+  if (isyarat === 'tunjuk') {
+    bentuk(g, KULIT, () => g.roundRect(2, -4.5, 27, 9, 4.4), 1.6);
+    bentuk(g, KULIT, () => g.ellipse(0, 1, 10, 8.5, 0, 0, 7), 1.6);
+    goresan(g, GARIS, 1.2, () => { g.moveTo(8, 2); g.lineTo(16, 2); });
+    g.restore();
+    return;
+  }
   bentuk(g, KULIT, () => g.ellipse(2, -sisi * 6, 6, 3.4, -sisi * .6, 0, 7), 1.6);
   bentuk(g, KULIT, () => g.ellipse(3, 0, 10, 7, 0, 0, 7), 1.6);
   g.restore();
@@ -556,8 +644,8 @@ function rambutDepan(g, ex, d, go, mood, umur) {
   for (const s of [-1, 1]) goresan(g, 'rgba(0,0,0,.28)', 3, () => { g.moveTo(s * 40, -98); g.quadraticCurveTo(s * 68, -60, s * 84, -6); g.moveTo(s * 92, -40); g.quadraticCurveTo(s * 100, 0, s * 95 + k, 50); });
   goresan(g, 'rgba(255,170,190,.38)', 7, () => { g.moveTo(-66, -90); g.quadraticCurveTo(-20 + gx, -112, 32, -102); });
   // antena rambut: layu saat sedih atau ngantuk, tegak saat kaget atau senang
-  const layu = mood === 'sedih' || mood === 'ngantuk' || mood === 'tidur';
-  const tegak = mood === 'kaget' || mood === 'senang' || mood === 'semangat';
+  const layu = mood === 'sedih' || mood === 'ngantuk' || mood === 'tidur' || mood === 'murung' || mood === 'menyesal' || mood === 'rindu';
+  const tegak = mood === 'kaget' || mood === 'senang' || mood === 'semangat' || mood === 'takjub' || mood === 'panik' || mood === 'berharap';
   const sentak = umur < 500 ? Math.sin(umur / 40) * 7 : 0, a = Math.sin(d * 2) * 3 + sentak;
   goresan(g, TEPI, 8, () => { g.moveTo(-4, -124); layu ? g.quadraticCurveTo(30, -146, 48 + a, -114) : tegak ? g.quadraticCurveTo(-10 + a, -152, 8 + a * 2, -166) : g.quadraticCurveTo(4 + a, -156, 30 + a, -144); });
   goresan(g, gaya.warnaRambut, 5, () => { g.moveTo(-4, -124); layu ? g.quadraticCurveTo(30, -146, 48 + a, -114) : tegak ? g.quadraticCurveTo(-10 + a, -152, 8 + a * 2, -166) : g.quadraticCurveTo(4 + a, -156, 30 + a, -144); });
