@@ -231,6 +231,121 @@ test('M6 6.1/6.2 pose deterministik, beku saat kurangi gerak, dan pemetaan kamer
   assert.equal(live3d.zonaDari(null, 400, 200), null);
 });
 
+test('M6 6.4 rotasi 3D 360 derajat dinormalisasi, diterapkan ke avatar, IK, dan kontrol khusus mode 3D', () => {
+  assert.equal(live3d.normalisasiPutar(0), 0);
+  assert.equal(live3d.normalisasiPutar(360), 0);
+  assert.equal(live3d.normalisasiPutar(725), 5);
+  assert.equal(live3d.normalisasiPutar(-90), 270);
+  assert.equal(live3d.normalisasiPutar('90'), 0);
+  assert.equal(live3d.normalisasiPutar(NaN), 0);
+  assert.match(sumber3d, /sudutPutar = normalisasiPutar\(o\.putar\) \* D/);
+  assert.match(sumber3d, /vrm\.scene\.rotation\.y = rotasiDasar \+ sudutPutar/);
+  assert.match(sumber3d, /ikT\.set\(tx \* a\.total, ty \* a\.total, tz \* a\.total\)\.applyAxisAngle\(axisY, sudutPutar\)/);
+  assert.match(sumber3d, /ikP\.set\(px, py, pz\)\.applyAxisAngle\(axisY, sudutPutar\)/,
+    'offset IK tangan ikut berputar bersama badan');
+  assert.match(sumber3d, /Math\.max\(\.1, ukuran\.x, ukuran\.z\)/, 'bingkai kamera memperhitungkan kedalaman saat berputar');
+
+  const panel = section('let modeGen = 0;', 'function navigasiGrup(');
+  assert.match(html, /id="posisiputar"[^>]*type="range"[^>]*min="0"[^>]*max="360"/);
+  assert.match(html, /id="posisiputarpenuh"[^>]*>Putar 360°/);
+  assert.match(panel, /function putar3dBersih\(/);
+  assert.match(panel, /function majuPutar3d\(t\)/);
+  assert.match(panel, /kotak\.hidden = S\.mode !== '3d'/);
+  const gambar = section('let drawTerakhir = 0;', "import('/monitor.js')");
+  assert.match(gambar, /majuPutar3d\(t\)/);
+  assert.match(gambar, /putar, orbit, panggung, t\}\)/, 'siaran mini membawa sudut rotasi, orbit kamera, dan panggung 3D');
+  assert.match(gambar, /renderer\?\.gambar\?\.\(g, w, h, \{mood: name, status, gestur, t, ex, ey, mulut, viseme, tenang: kurangiGerak, gaya: gayaChibi, tata, putar, orbit, panggung\}\)/,
+    'renderer utama menerima orbit kamera dan panggung 3D');
+  assert.match(section('/* ---------- sentuhan ---------- */', '/* ---------- tombol ---------- */'),
+    /sentuhan\.putarAwal \+ dx \/ w \* 360/, 'seret karakter 3D memutar 360 derajat');
+});
+
+test('M6 6.5 orbit kamera 3D dibatasi, diterapkan pada posisi kamera, dan diteruskan ke renderer', () => {
+  assert.deepEqual(live3d.orbitDari(null), {yaw: 0, pitch: 0});
+  assert.deepEqual(live3d.orbitDari({yaw: 999, pitch: 999}), {yaw: 180, pitch: 50});
+  assert.deepEqual(live3d.orbitDari({yaw: -999, pitch: -999}), {yaw: -180, pitch: -20});
+  assert.deepEqual(live3d.orbitDari({yaw: -45, pitch: 30}), {yaw: -45, pitch: 30});
+  assert.deepEqual(live3d.orbitDari({yaw: '90', pitch: NaN}), {yaw: 0, pitch: 0});
+
+  const bingkai = {lebar: 1, tinggi: 1.7, pusat: {x: 0, y: .85, z: 0}};
+  const dasar = live3d.kamera3D(762, 754, bingkai, {x: 0, y: 0, skala: 1});
+  const polos = live3d.kamera3D(762, 754, bingkai, {x: 0, y: 0, skala: 1}, {yaw: 0, pitch: 0});
+  assert.deepEqual(polos, dasar, 'orbit nol identik dengan kamera lama');
+  const yaw = live3d.kamera3D(762, 754, bingkai, {x: 0, y: 0, skala: 1}, {yaw: 90, pitch: 0});
+  assert.deepEqual(yaw.target, dasar.target, 'orbit memutar kamera mengelilingi target');
+  assert.ok(Math.abs(yaw.posisi.x - (yaw.target.x + yaw.dist)) < 1e-9);
+  assert.ok(Math.abs(yaw.posisi.y - yaw.target.y) < 1e-9);
+  assert.ok(Math.abs(yaw.posisi.z - yaw.target.z) < 1e-9);
+  const condong = live3d.kamera3D(762, 754, bingkai, {x: 0, y: 0, skala: 1}, {yaw: 0, pitch: 30});
+  assert.ok(condong.posisi.y > condong.target.y, 'pitch positif menaikkan kamera');
+  const jarak = k => Math.hypot(k.posisi.x - k.target.x, k.posisi.y - k.target.y, k.posisi.z - k.target.z);
+  assert.ok(Math.abs(jarak(condong) - condong.dist) < 1e-9, 'jarak kamera ke target tetap saat mengorbit');
+  const potong = live3d.kamera3D(762, 754, bingkai, {x: 0, y: 0, skala: 1}, {yaw: -999, pitch: 999});
+  assert.deepEqual(potong, live3d.kamera3D(762, 754, bingkai, {x: 0, y: 0, skala: 1}, {yaw: -180, pitch: 50}),
+    'orbit di luar batas dipotong ke batas aman');
+
+  const panel = section('let modeGen = 0;', 'function navigasiGrup(');
+  assert.match(html, /id="posisiorbityaw"[^>]*type="range"[^>]*min="-180"[^>]*max="180"/);
+  assert.match(html, /id="posisiorbitpitch"[^>]*type="range"[^>]*min="-20"[^>]*max="50"/);
+  assert.match(panel, /function orbit3dBersih\(/);
+  assert.match(panel, /S\.orbit3d = \{yaw: 0, pitch: 0\}/, 'reset mengembalikan orbit kamera');
+  assert.match(panel, /localStorage\.getItem\('orbit3d'\)/, 'orbit kamera disimpan lokal');
+  assert.match(sumber3d, /orbitTarget = orbitDari\(o\.orbit\)/);
+  assert.match(sumber3d, /orbitKini = \{\.\.\.orbitTarget\}/, 'kurangi gerak membekukan orbit');
+  assert.match(sumber3d, /kamera3D\(lw, lh, bingkai, tataKini, orbitKini\)/);
+  const sentuh = section('/* ---------- sentuhan ---------- */', '/* ---------- tombol ---------- */');
+  assert.match(sentuh, /e\.shiftKey && e\.button === 0/, 'Shift+seret mengorbit kamera 3D');
+  assert.match(sentuh, /geser\.orbitYaw \+ dx \/ w \* 180/);
+  assert.match(sentuh, /function mulaiCubit\(\)/);
+  assert.match(sentuh, /function gerakCubit\(\)/);
+  assert.match(sentuh, /cubit\.skala \* jarak \/ cubit\.jarak/, 'cubit dua jari mengubah skala 3D');
+});
+
+test('M6 6.6 viseme VRM 1.0 ee/oh punya cadangan, kedip ganda dan saccade mata deterministik', () => {
+  const dasar = {mood: 'santai', status: 'berbicara', t: 0, tenang: true, mulut: .8};
+  const e = live3d.poseDari({...dasar, viseme: {vokal: 'e', buka: .6}});
+  assert.ok(Math.abs(e.ee - .51) < 1e-9, 'vokal e memakai bentuk ee');
+  assert.ok(Math.abs(e.ih - .39) < 1e-9, 'vokal e menyiapkan cadangan ih untuk model tanpa ee');
+  assert.equal(e.oh, 0);
+  const o = live3d.poseDari({...dasar, viseme: {vokal: 'o', buka: .6}});
+  assert.ok(Math.abs(o.oh - .48) < 1e-9, 'vokal o memakai bentuk oh');
+  assert.ok(Math.abs(o.ou - .48) < 1e-9, 'vokal o menyiapkan cadangan ou untuk model tanpa oh');
+  assert.equal(o.ee, 0);
+  const a = live3d.poseDari({...dasar, viseme: {vokal: 'a', buka: .6}});
+  assert.equal(a.ee, 0);
+  assert.equal(a.oh, 0);
+  assert.match(sumber3d, /const pakaiEe = namaAda\.ee && \(target\.ee \|\| 0\) > 0/);
+  assert.match(sumber3d, /if \(namaAda\.ee\) setEkspresi\('ee', target\.ee \|\| 0\)/);
+  assert.match(sumber3d, /const pakaiOh = namaAda\.oh && \(target\.oh \|\| 0\) > 0/);
+  assert.match(sumber3d, /if \(namaAda\.oh\) setEkspresi\('oh', target\.oh \|\| 0\)/);
+  assert.match(sumber3d, /'aa', 'ih', 'ou', 'ee', 'oh'/);
+
+  const kedip = t => live3d.poseDari({mood: 'santai', status: 'siap', t, tenang: false});
+  assert.ok(kedip(3820).blink >= .9, 'kedip tunggal muncul');
+  assert.equal(kedip(4800).blink, 0, 'mata terbuka di luar jendela kedip');
+  assert.ok(kedip(4180).blink >= .9, 'kedip ganda muncul di siklus berikutnya');
+  assert.deepEqual(kedip(4180).blink, kedip(3820).blink, 'kedip ganda memakai amplitudo sama');
+  const diam = t => live3d.poseDari({mood: 'santai', status: 'siap', t, tenang: true});
+  assert.deepEqual(diam(4180).blink, diam(4800).blink, 'kurangi gerak membekukan kedip');
+
+  const pandang1 = live3d.poseDari({mood: 'santai', status: 'siap', t: 1000, tenang: false, ex: 0, ey: 0});
+  const pandang2 = live3d.poseDari({mood: 'santai', status: 'siap', t: 9000, tenang: false, ex: 0, ey: 0});
+  assert.notEqual(pandang1.tatapX, pandang2.tatapX, 'mata bergerak halus saat idle');
+  assert.ok(Math.abs(pandang1.tatapX) <= 1.2 && Math.abs(pandang1.tatapY) <= 1.2);
+  const beku = live3d.poseDari({mood: 'santai', status: 'siap', t: 1000, tenang: true, ex: 0, ey: 0});
+  assert.equal(beku.tatapX, 0);
+  assert.equal(beku.tatapY, 0, 'saccade mati saat kurangi gerak');
+});
+
+test('M6 6.7 renderer 3D memakai bayangan kontak, rim light, dan membersihkan sumber dayanya', () => {
+  for (const pola of [/new THREE\.DirectionalLight\(0x9ec4ff/, /new THREE\.CanvasTexture\(/,
+    /new THREE\.PlaneGeometry\(/, /depthWrite: false/, /bayangan\.material\.opacity = \.58 \* \(1 - naik \* \.45\)/,
+    /scene\?\.remove\?\.\(bayangan\)/, /bayangan\.geometry\?\.dispose\?\.\(\)/,
+    /bayangan\.material\?\.map\?\.dispose\?\.\(\)/, /bayangan\.rotation\.x = -Math\.PI \/ 2/]) {
+    assert.match(sumber3d, pola);
+  }
+});
+
 test('M6 6.3 kualitas turun terkendali saat frame melambat dan sumber memuat pembersihan WebGL', () => {
   assert.equal(live3d.kualitasBerikut(0, 16.7, 3), 0);
   assert.equal(live3d.kualitasBerikut(0, 60, 3), 1);
@@ -243,9 +358,11 @@ test('M6 6.3 kualitas turun terkendali saat frame melambat dan sumber memuat pem
   for (const pola of [/document\.hidden/, /setPixelRatio/, /WEBGL_lose_context/, /deepDispose/,
     /removeUnnecessaryVertices/, /combineSkeletons/, /combineMorphs/, /frustumCulled = false/,
     /getRawBoneNode/, /getNormalizedBoneNode/, /expressionManager/, /loadAsync/,
-    /function ikLengan/, /setFromUnitVectors/, /terapkanTulang/]) {
+    /function ikLengan/, /setFromUnitVectors/, /terapkanTulang/,
+    /opsiGL/, /Konteks WebGL gagal dibuat untuk mode 3D/]) {
     assert.match(sumber3d, pola);
   }
+  assert.ok((sumber3d.match(/kanvasTigaD\(cv\)/g) || []).length >= 3, 'kanvas 3D dibuat ulang di setiap percobaan konteks WebGL');
   assert.ok(sumber3d.indexOf("import('three')") > sumber3d.indexOf('export async function muatTigaD'),
     'pustaka 3D dimuat malas saat mode dipilih, bukan saat modul diimpor');
 });
@@ -284,18 +401,19 @@ test('M6 6.1/6.3 pembungkus muat3d meneruskan kontrak dan mode 3D gagal kembali 
     };
     const grup = {children: [tombol('chibi'), tombol('kaomoji'), tombol('live2d'), tombol('3d'), tombol(null)], addEventListener() {}};
     const panel = {hidden: false};
+    const status = {textContent: ''};
     const sandbox = {
       S: {mode: 'chibi', memori: {fakta: ['kopi']}, persona: {nama: 'Ringly', sifat: 'hangat'}, izin: {simpan: true, mikrofon: true}},
       MOODS: {santai: {f: ['(・_・)']}},
       renderer: null, modulTampilan: modul, siapTampilan: Promise.resolve(modul),
       localStorage: {getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v))},
-      $: id => id === 'mode' ? grup : id === 'panelgaya' ? panel : {},
+      $: id => id === 'mode' ? grup : id === 'panelgaya' ? panel : id === 'status' ? status : {},
       isiPanelGaya() {},
-      note: t => catatan.push(t),
+      note: t => { catatan.push(t); status.textContent = t; },
     };
     const context = vm.createContext(sandbox);
     vm.runInContext(section('let modeGen = 0;', 'function navigasiGrup('), context);
-    return {sandbox, grup, store, log, catatan, modul, pilihMode: vm.runInContext('pilihMode', context)};
+    return {sandbox, grup, store, log, catatan, status, modul, pilihMode: vm.runInContext('pilihMode', context)};
   }
 
   const h = buatKonteks();
@@ -334,6 +452,10 @@ test('M6 6.1/6.3 pembungkus muat3d meneruskan kontrak dan mode 3D gagal kembali 
   assert.equal(gagal.sandbox.renderer.nama, 'kaomoji');
   assert.equal(lama.dilepas, true, 'renderer lama dilepas saat pemuatan 3D gagal');
   assert.match(gagal.catatan.at(-1), /Mode 3D gagal dimuat: WebGL tidak tersedia; kembali ke Kaomoji\./);
+  assert.match(gagal.status.textContent, /^Mode 3D gagal dimuat: WebGL tidak tersedia; kembali ke Kaomoji\.$/, 'pesan kegagalan tampil setelah gagal');
+  await gagal.pilihMode('kaomoji');
+  assert.equal(gagal.status.textContent, '', 'pesan kegagalan mode lama dibersihkan setelah pindah mode berhasil');
+  assert.match(gagal.catatan.at(-1), /Mode 3D gagal dimuat/, 'riwayat catatan kegagalan tetap ada');
 });
 
 test('M6 6.1 runtime three.js dan contoh VRM tersedia lokal', {skip: !existsSync(new URL('../vrm/core/three.module.min.js', import.meta.url))}, () => {

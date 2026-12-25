@@ -218,17 +218,29 @@ test('UI position panel clamps, persists per mode, restores after reload and res
   assert.match(html, /id="posisix"[^>]*min="-50"[^>]*max="50"/);
   assert.match(html, /id="posisiy"[^>]*min="-50"[^>]*max="50"/);
   assert.match(html, /id="posisiskala"[^>]*min="50"[^>]*max="200"/);
+  assert.match(html, /id="posisiputar"[^>]*min="0"[^>]*max="360"/);
+  assert.match(html, /id="posisiputarpenuh"[^>]*>Putar 360°/);
+  assert.match(html, /id="posisiorbityaw"[^>]*min="-180"[^>]*max="180"/);
+  assert.match(html, /id="posisiorbitpitch"[^>]*min="-20"[^>]*max="50"/);
+  assert.match(html, /id="posisi3d"[^>]*hidden/);
   const from = html.indexOf('let modeGen = 0;'), to = html.indexOf('function navigasiGrup(', from);
   assert.ok(from > 0 && to > from);
   const potongan = html.slice(from, to);
 
-  function buatKonteks(simpanan = {}) {
+  function buatKonteks(simpanan = {}, opsi = {}) {
     const store = new Map(Object.entries(simpanan));
-    const buatEl = id => ({id, value: '', textContent: '', onclick: null, oninput: null});
-    const els = Object.fromEntries(['posisimode', 'posisix', 'posisiy', 'posisiskala', 'posisixv', 'posisiyv', 'posisiskalav', 'posisireset']
+    const buatEl = id => ({id, value: '', textContent: '', onclick: null, oninput: null, hidden: false, attrs: {},
+      setAttribute(k, v) { this.attrs[k] = v; }});
+    const els = Object.fromEntries(['posisimode', 'posisix', 'posisiy', 'posisiskala', 'posisixv', 'posisiyv', 'posisiskalav', 'posisireset',
+      'posisi3d', 'posisiputar', 'posisiputarv', 'posisiputarpenuh',
+      'posisiorbityaw', 'posisiorbityawv', 'posisiorbitpitch', 'posisiorbitpitchv']
       .map(id => [id, buatEl(id)]));
     els.posisix.value = '0'; els.posisiy.value = '0'; els.posisiskala.value = '100';
-    const tombol = ['chibi', 'kaomoji', 'live2d', '3d'].map(mode => ({
+    els.posisiputar.value = '0'; els.posisiputarv.textContent = '0°'; els.posisiputarpenuh.textContent = 'Putar 360°';
+    els.posisiorbityaw.value = '0'; els.posisiorbityawv.textContent = '0°';
+    els.posisiorbitpitch.value = '0'; els.posisiorbitpitchv.textContent = '0°';
+    els.posisi3d.hidden = true;
+    const tombol = ['chibi', 'kaomoji', 'live2d', '3d', 'nyata'].map(mode => ({
       dataset: {mode}, attrs: {},
       classList: {toggle() {}},
       setAttribute(k, v) { this.attrs[k] = v; },
@@ -240,14 +252,16 @@ test('UI position panel clamps, persists per mode, restores after reload and res
       localStorage: {getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v))},
       $: id => id === 'mode' ? grup : id === 'panelgaya' ? panelgaya : (els[id] || {}),
     };
+    if (opsi.gambarSekarang) sandbox.gambarSekarang = opsi.gambarSekarang;
     const context = vm.createContext(sandbox);
     vm.runInContext(potongan, context);
-    return {sandbox, els, grup, panelgaya, store, api: vm.runInContext('({tampilMode, isiPanelPosisi, tataMode})', context)};
+    return {sandbox, els, grup, panelgaya, store, api: vm.runInContext('({tampilMode, isiPanelPosisi, tataMode, majuPutar3d})', context)};
   }
 
   const h = buatKonteks();
   h.api.tampilMode('chibi');
   assert.equal(h.els.posisimode.textContent, 'Chibi');
+  assert.equal(h.els.posisi3d.hidden, true, 'kontrol rotasi tersembunyi di luar mode 3D');
   assert.deepEqual([h.els.posisix.value, h.els.posisiy.value, h.els.posisiskala.value], [0, 0, 100]);
   assert.deepEqual([h.els.posisixv.textContent, h.els.posisiyv.textContent, h.els.posisiskalav.textContent], ['0%', '0%', '100%']);
 
@@ -279,22 +293,101 @@ test('UI position panel clamps, persists per mode, restores after reload and res
   assert.deepEqual(JSON.parse(muatUlang.store.get('tata1')).kaomoji, {x: 50, y: -50, skala: 2}, 'reset hanya mengubah mode aktif');
   assert.deepEqual([muatUlang.els.posisix.value, muatUlang.els.posisiy.value, muatUlang.els.posisiskala.value], [0, 0, 100]);
 
-  const rusak = buatKonteks({tata1: '{"chibi":{"x":"25","y":null,"skala":9},"live2d":5}'});
+  const rusak = buatKonteks({tata1: '{"chibi":{"x":"25","y":null,"skala":9},"live2d":5}', putar3d: 'bukan json'});
   assert.deepEqual(polos(rusak.sandbox.S.tata), {
-    chibi: {x: 0, y: 0, skala: 2}, kaomoji: {x: 0, y: 0, skala: 1}, live2d: {x: 0, y: 0, skala: 1}, '3d': {x: 0, y: 0, skala: 1},
+    chibi: {x: 0, y: 0, skala: 2}, kaomoji: {x: 0, y: 0, skala: 1}, live2d: {x: 0, y: 0, skala: 1}, '3d': {x: 0, y: 0, skala: 1}, nyata: {x: 0, y: 0, skala: 1},
   });
-  const bukanJson = buatKonteks({tata1: 'bukan json'});
+  assert.equal(rusak.sandbox.S.putar3d, 0);
+  assert.deepEqual({...rusak.sandbox.S.orbit3d}, {yaw: 0, pitch: 0});
+  const bukanJson = buatKonteks({tata1: 'bukan json', putar3d: '-90', orbit3d: 'bukan json'});
   assert.deepEqual(polos(bukanJson.sandbox.S.tata.chibi), {x: 0, y: 0, skala: 1});
+  assert.equal(bukanJson.sandbox.S.putar3d, 270, 'sudut rotasi 3D dinormalisasi ke 0..360');
+  assert.deepEqual({...bukanJson.sandbox.S.orbit3d}, {yaw: 0, pitch: 0}, 'orbit rusak kembali ke netral');
+  const orbitLiar = buatKonteks({orbit3d: '{"yaw":999,"pitch":-999}'});
+  assert.deepEqual({...orbitLiar.sandbox.S.orbit3d}, {yaw: 180, pitch: -20}, 'orbit liar dipotong ke batas aman');
 
   const tiga = buatKonteks();
   tiga.api.tampilMode('3d');
   assert.equal(tiga.els.posisimode.textContent, '3D');
+  assert.equal(tiga.els.posisi3d.hidden, false, 'kontrol rotasi hanya tampil di mode 3D');
   assert.deepEqual([tiga.els.posisix.value, tiga.els.posisiy.value, tiga.els.posisiskala.value], [0, 0, 100]);
   tiga.els.posisix.value = 10; tiga.els.posisiy.value = 20; tiga.els.posisiskala.value = 150;
   tiga.els.posisix.oninput();
   assert.deepEqual(polos(tiga.sandbox.S.tata['3d']), {x: 10, y: 20, skala: 1.5});
   assert.equal(tiga.grup.children[3].attrs['aria-pressed'], 'true');
+
+  tiga.els.posisiputar.value = '90';
+  tiga.els.posisiputar.oninput();
+  assert.equal(tiga.sandbox.S.putar3d, 90);
+  assert.equal(tiga.els.posisiputarv.textContent, '90°');
+  assert.equal(JSON.parse(tiga.store.get('putar3d')), 90);
+  tiga.els.posisiorbityaw.value = '-65';
+  tiga.els.posisiorbityaw.oninput();
+  tiga.els.posisiorbitpitch.value = '120';
+  tiga.els.posisiorbitpitch.oninput();
+  assert.deepEqual({...tiga.sandbox.S.orbit3d}, {yaw: -65, pitch: 50}, 'slider orbit memotong pitch ke 50°');
+  assert.equal(tiga.els.posisiorbityawv.textContent, '-65°');
+  assert.equal(tiga.els.posisiorbitpitch.value, 50);
+  assert.equal(tiga.els.posisiorbitpitchv.textContent, '50°');
+  assert.deepEqual(JSON.parse(tiga.store.get('orbit3d')), {yaw: -65, pitch: 50});
+  assert.equal(tiga.els.posisiputarpenuh.textContent, 'Putar 360°');
+  tiga.els.posisiputarpenuh.onclick();
+  assert.equal(tiga.sandbox.S.putar3dJalan, true);
+  assert.equal(tiga.els.posisiputarpenuh.textContent, 'Hentikan putaran');
+  assert.equal(tiga.els.posisiputarpenuh.attrs['aria-pressed'], 'true');
+  assert.equal(tiga.api.majuPutar3d(1000), 90);
+  const sudutJalan = tiga.api.majuPutar3d(1100);
+  assert.ok(sudutJalan > 90 && sudutJalan < 100, 'putaran 360° berjalan bertahap mengikuti waktu');
+  tiga.els.posisiputarpenuh.onclick();
+  assert.equal(tiga.sandbox.S.putar3dJalan, false);
+  assert.equal(tiga.els.posisiputarpenuh.textContent, 'Putar 360°');
+  const sudutSimpan = JSON.parse(tiga.store.get('putar3d'));
+  assert.ok(sudutSimpan > 90 && sudutSimpan < 100);
+
   const tigaUlang = buatKonteks(Object.fromEntries(tiga.store));
   tigaUlang.api.tampilMode('3d');
   assert.deepEqual([tigaUlang.els.posisix.value, tigaUlang.els.posisiy.value, tigaUlang.els.posisiskala.value], [10, 20, 150]);
+  assert.equal(Number(tigaUlang.els.posisiputar.value), Math.round(sudutSimpan));
+  assert.equal(tigaUlang.els.posisiputarv.textContent, Math.round(sudutSimpan) + '°');
+  assert.equal(Number(tigaUlang.els.posisiorbityaw.value), -65);
+  assert.equal(tigaUlang.els.posisiorbityawv.textContent, '-65°');
+  assert.equal(Number(tigaUlang.els.posisiorbitpitch.value), 50);
+  assert.equal(tigaUlang.els.posisiorbitpitchv.textContent, '50°');
+  assert.equal(tigaUlang.els.posisi3d.hidden, false);
+  tigaUlang.els.posisiputarpenuh.onclick();
+  assert.equal(tigaUlang.sandbox.S.putar3dJalan, true);
+  tigaUlang.api.tampilMode('chibi');
+  assert.equal(tigaUlang.sandbox.S.putar3dJalan, false, 'pindah mode menghentikan putaran otomatis');
+  tigaUlang.api.tampilMode('3d');
+  tigaUlang.els.posisireset.onclick();
+  assert.equal(tigaUlang.sandbox.S.putar3d, 0);
+  assert.equal(JSON.parse(tigaUlang.store.get('putar3d')), 0);
+  assert.deepEqual({...tigaUlang.sandbox.S.orbit3d}, {yaw: 0, pitch: 0});
+  assert.deepEqual(JSON.parse(tigaUlang.store.get('orbit3d')), {yaw: 0, pitch: 0});
+  assert.equal(Number(tigaUlang.els.posisiorbityaw.value), 0);
+  assert.equal(tigaUlang.els.posisiorbitpitchv.textContent, '0°');
+  assert.deepEqual(polos(tigaUlang.sandbox.S.tata['3d']), {x: 0, y: 0, skala: 1});
+
+  const potret = buatKonteks();
+  potret.api.tampilMode('nyata');
+  assert.equal(potret.els.posisimode.textContent, 'Nyata');
+  potret.els.posisix.value = -15; potret.els.posisiy.value = 5; potret.els.posisiskala.value = 120;
+  potret.els.posisiskala.oninput();
+  assert.deepEqual(polos(potret.sandbox.S.tata.nyata), {x: -15, y: 5, skala: 1.2});
+  assert.equal(potret.grup.children[4].attrs['aria-pressed'], 'true');
+
+  let digambar = 0;
+  const segera = buatKonteks({}, {gambarSekarang: () => { digambar++; }});
+  segera.api.tampilMode('3d');
+  segera.els.posisiputar.value = '45';
+  segera.els.posisiputar.oninput();
+  assert.equal(digambar, 1, 'slider rotasi memicu gambar langsung tanpa menunggu rAF');
+  segera.els.posisiorbityaw.value = '30';
+  segera.els.posisiorbityaw.oninput();
+  assert.equal(digambar, 2, 'slider orbit kamera memicu gambar langsung tanpa menunggu rAF');
+  segera.els.posisireset.onclick();
+  assert.equal(digambar, 3, 'reset 3D juga memicu gambar langsung');
+  segera.api.tampilMode('chibi');
+  segera.els.posisireset.onclick();
+  assert.equal(digambar, 3, 'reset di luar mode 3D tidak memicu gambar 3D');
 });

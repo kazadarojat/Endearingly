@@ -728,12 +728,19 @@ test('M4 4.3 accessibility markup, focus styles and reduced-motion control are w
   assert.match(html, /<p id="micstate" role="status" aria-live="polite">/);
   assert.match(html, /<button type="button" data-mode="chibi" aria-pressed="false">Chibi<\/button>/);
   assert.match(html, /<button type="button" data-mode="kaomoji" aria-pressed="false">Kaomoji<\/button>/);
-  assert.match(html, /<button type="button" data-mode="live2d" aria-pressed="false" title="Avatar Live2D Hiyori">Live2D<\/button>/);
+  assert.match(html, /<button type="button" data-mode="live2d" aria-pressed="false" title="Avatar Live2D Ringly">Live2D<\/button>/);
   assert.match(html, /<label>Kurangi animasi <input id="kurangigerak" type="checkbox"><\/label>/);
   assert.match(html, /\$\('kurangigerak'\)\.onchange = e => aturGerak\(e\.target\.checked\)/);
   for (const id of ['start', 'kirim', 'stop', 'full']) {
     assert.match(html, new RegExp('<button id="' + id + '"[^>]*>'), 'kontrol utama ' + id + ' memakai elemen button');
   }
+  assert.match(html, /<button id="bangun"[^>]*>Bangunkan<\/button>/, 'tombol bangun selalu tampil di header saat Ringly tidur');
+  assert.match(html, /\$\('bangun'\)\.onclick = \(\) => \$\('start'\)\.click\(\);/, 'tombol bangun memakai alur bangun yang sama dengan tombol mulai');
+  assert.match(html, /body\.awake #bangun\{display:none\}/, 'tombol bangun disembunyikan setelah Ringly bangun');
+  assert.match(html, /if \(!S\.awake\) \{ \$\('start'\)\.click\(\); return; \}/, 'sentuhan saat tidur membangunkan Ringly');
+  assert.match(html, /\/\/ langsung bangun saat halaman dibuka[^\n]*\n\$\('start'\)\.click\(\);/, 'Ringly bangun otomatis saat halaman dibuka');
+  assert.match(html, /if \(navigator\.userActivation\?\.hasBeenActive !== false\) speak\(/, 'sapaan tidak memutar suara tanpa gestur pengguna');
+  assert.match(html, /<details id="panelposisi">/, 'panel posisi terlipat agar panel emosi tidak terpotong');
   assert.match(html, /\$\('text'\)\.onkeydown = e => \{[^}]*e\.key !== 'Enter'/);
 });
 

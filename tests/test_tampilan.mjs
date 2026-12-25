@@ -101,7 +101,7 @@ test('renderer module has no dependency on memory, permission, sensor or convers
 
 test('UI draw loop only depends on renderer contract and falls back safely', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const awal = html.indexOf('function draw(t){'), akhir = html.indexOf('requestAnimationFrame(draw);', awal);
+  const awal = html.indexOf('function gambarFrame(t, hitung = true) {'), akhir = html.indexOf('requestAnimationFrame(draw);', awal);
   assert.ok(awal > 0 && akhir > awal);
   const draw = html.slice(awal, akhir);
   assert.match(draw, /renderer\?\.gambar\?\./);

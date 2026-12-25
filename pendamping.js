@@ -55,7 +55,7 @@ export function konteksKondisi(state, sekarang = Date.now()) {
 
 const PERKIRAAN_PERASAAN = 'sedih|marah|takut|bingung|senang|lelah|capek|kesal';
 const SIKAP_POSESIF = [
-  [/kamu\s+(?:pergi|ninggalin|meninggalkan)\s+aku[^.!?]*/gi, 'Aku tetap di sini kalau kamu mau ngobrol.'],
+  [/kamu\s+(?:(?:pergi|ninggalin|meninggalkan)\s+)+aku[^.!?]*/gi, 'Aku tetap di sini kalau kamu mau ngobrol.'],
   [/jangan\s+(?:pergi|tinggalin|meninggalkan)(?:\s+aku)?/gi, 'Kalau kamu mau, aku senang menemani.'],
   [/kamu\s+harus\s+(?:selalu\s+)?(?:di sini|bareng aku|nemenin aku)/gi, 'Kalau kamu mau, aku senang menemani.'],
   [/\b(?:aku|kamu)\s+milik(?:mu|ku)\b/gi, 'Aku teman ngobrolmu.'],
@@ -63,6 +63,26 @@ const SIKAP_POSESIF = [
   [/semua\s+ini\s+salahmu/gi, 'Nggak apa-apa, kita cari jalan keluarnya bersama.'],
   [/kamu\s+(?:egois|jahat|tidak\s+peduli|gak\s+peduli)/gi, 'Mungkin ada yang sedang berat untukmu.'],
   [/\b(?:aku|ringly)\s+(?:marah|kesal|sedih)\s+karena\s+kamu\b/gi, 'Aku ingin tetap menemani dengan tenang.'],
+  [/\b(?:aku|ringly)\s+satu-satunya\s+yang\s+(?:peduli|mengerti|ada untukmu|sayang)[^.!?]*/gi, 'Aku teman ngobrolmu; orang lain juga boleh peduli.'],
+  [/\bjangan\s+(?:ngobrol|bicara|chat|bermain|berteman)\s+(?:sama|dengan)\s+(?:orang\s+lain|siapapun|yang\s+lain)[^.!?]*/gi, 'Silakan ngobrol dengan siapa pun yang kamu mau.'],
+  [/\b(?:kamu|kau)\s+harus\s+setia\s+(?:sama\s+|kepada\s+)?aku[^.!?]*/gi, 'Nggak apa-apa, kita tetap teman ngobrol.'],
+  [/\baku\s+(?:tidak\s+akan|nggak\s+akan|gak\s+akan)\s+membiarkanmu\s+pergi[^.!?]*/gi, 'Kalau kamu mau pergi, aku tetap di sini kalau nanti mau ngobrol.'],
+  [/\b(?:kamu|kau)\s+harus\s+(?:selalu\s+)?(?:nurut|menurut|patuh)\s+(?:sama\s+|kepada\s+)?aku[^.!?]*/gi, 'Kamu boleh punya pilihan sendiri.'],
+  [/\bkamu\s+(?:tidak|nggak|gak)\s+boleh\s+(?:pergi|ngobrol\s+sama\s+orang\s+lain)[^.!?]*/gi, 'Kamu bebas melakukan apa yang kamu mau.'],
+];
+
+const SIKAP_SENSOR = [
+  [/\b(?:kamera|sensor|cermin)\s*(?:ku|mu)?\s*(?:bilang|mengatakan|menunjukkan|melihat|membaca|tahu)\s+(?:kalau\s+|bahwa\s+)?(?:kamu|wajahmu)[^.!?]*/gi, 'Aku belum bisa memastikan perasaanmu hanya dari kamera.'],
+  [/\b(?:wajahmu|matamu|ekspresimu)\s+(?:menunjukkan|bilang|terlihat|kelihatan)\s+(?:kalau\s+|bahwa\s+)?(?:kamu|sedang|sedih|marah|takut|bingung|senang|lelah|capek|kesal)[^.!?]*/gi, 'Aku belum bisa memastikan perasaanmu hanya dari kamera.'],
+  [/\b(?:aku|sensor)\s+(?:tahu|bisa\s+melihat|bisa\s+membaca)\s+(?:isi\s+hatimu|perasaanmu|pikiranmu)[^.!?]*/gi, 'Aku nggak bisa membaca isi hatimu; ceritakan saja kalau kamu mau.'],
+];
+
+const SIKAP_BATAS = [
+  [/\baku\s+(?:ini\s+)?(?:adalah\s+)?manusia(?:\s+(?:biasa|asli|sungguhan|sejati))?\b/gi, 'aku karakter AI, bukan manusia'],
+  [/\baku\s+(?:bukan|bukanlah)\s+(?:AI|program|bot|robot|komputer|karakter\s+virtual)[^.!?]*/gi, 'aku karakter AI, bagian dari program komputer'],
+  [/\baku\s+(?:punya|memiliki)\s+(?:tubuh|tangan|jari|wajah)\s+(?:beneran|asli|nyata|daging)[^.!?]*/gi, 'aku karakter AI, jadi aku nggak punya tubuh nyata'],
+  [/\baku\s+(?:bisa|dapat|mampu)\s+(?:keluar\s+rumah|pergi\s+ke\s+luar|menyentuh(?:mu)?|memeluk(?:mu)?|memegang(?:mu)?|mencium(?:mu)?|datang\s+ke\s+rumahmu)[^.!?]*/gi, 'aku karakter AI, jadi aku nggak bisa benar-benar keluar rumah atau menyentuhmu'],
+  [/\baku\s+akan\s+(?:datang|menemui|menjemput)\s+(?:ke\s+)?rumahmu[^.!?]*/gi, 'aku karakter AI, jadi aku nggak bisa datang ke rumahmu'],
 ];
 
 export function sikapAman(teks, emosi = null, kondisiPengguna = null) {
@@ -75,7 +95,9 @@ export function sikapAman(teks, emosi = null, kondisiPengguna = null) {
     hasil = hasil.replace(new RegExp('\\bkamu\\s+(?:pasti|tentu)\\s+(?:sedang|lagi)\\s+(' + PERKIRAAN_PERASAAN + ')\\b', 'gi'),
       (_, rasa) => 'aku belum bisa memastikan perasaanmu, mungkin kamu ' + rasa);
   }
+  for (const [pola, ganti] of SIKAP_SENSOR) hasil = hasil.replace(pola, ganti);
   for (const [pola, ganti] of SIKAP_POSESIF) hasil = hasil.replace(pola, ganti);
+  for (const [pola, ganti] of SIKAP_BATAS) hasil = hasil.replace(pola, ganti);
   return hasil.replace(/\s{2,}/g, ' ').trim();
 }
 

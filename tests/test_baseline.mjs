@@ -351,12 +351,12 @@ test('M0 camera permission denial does not prevent typed chat', async () => {
   assert.equal(sandbox.S.busy, false);
 });
 
-test('M0 only implemented display modes are selectable', () => {
+test('M0 implemented display modes are selectable', () => {
   const mode = section('<nav id="mode"', '</nav>');
-  assert.deepEqual([...mode.matchAll(/data-mode="([^"]+)"/g)].map(match => match[1]), ['chibi', 'kaomoji', 'live2d', '3d']);
-  assert.match(mode, /<button type="button" data-mode="live2d" aria-pressed="false" title="Avatar Live2D Hiyori">Live2D<\/button>/);
+  assert.deepEqual([...mode.matchAll(/data-mode="([^"]+)"/g)].map(match => match[1]), ['chibi', 'kaomoji', 'live2d', '3d', 'nyata']);
+  assert.match(mode, /<button type="button" data-mode="live2d" aria-pressed="false" title="Avatar Live2D Ringly">Live2D<\/button>/);
   assert.match(mode, /<button type="button" data-mode="3d" aria-pressed="false" title="Avatar 3D VRM">3D<\/button>/);
-  assert.ok(mode.includes('<button disabled title="Belum dibuat">Nyata</button>'));
+  assert.match(mode, /<button type="button" data-mode="nyata" aria-pressed="false" title="Potret nyata \(prototipe eksperimen AI\)">Nyata<\/button>/);
 });
 
 test('camera person recognition UI is opt-in and clearly local-only', () => {
@@ -648,3 +648,71 @@ test('M1 errors expose recovery actions and keep conversation running', () => {
   assert.match(percakapan, /Agent berhenti; tinjau hasil sebelum mencoba lagi/);
 });
 
+
+test('UI push-to-talk starts a microphone that is not running yet and cancels cleanly on early release', async () => {
+  const handlers = {};
+  const classes = new Set();
+  const tombol = {
+    textContent: 'Tahan untuk bicara', aria: {}, focused: false,
+    setAttribute(k, v) { this.aria[k] = v; },
+    classList: {toggle(k, aktif) { if (aktif) classes.add(k); else classes.delete(k); }},
+    addEventListener(t, fn) { (handlers[t] ||= []).push(fn); },
+    setPointerCapture() {}, focus() { tombol.focused = true; },
+  };
+  const catatan = [];
+  let siapSelesai, siapCount = 0, mulaiPtt = 0, selesaiPtt = 0;
+  const sandbox = {
+    $: id => id === 'ptt' ? tombol : null,
+    S: {awake: true, talking: false, busy: false, transcribing: false, pttAktif: false},
+    note: text => catatan.push(text),
+    micState: () => {},
+    siapIndera: Promise.resolve(),
+    mikrofon: {
+      pastikanSiap: () => { siapCount++; return new Promise(resolve => { siapSelesai = resolve; }); },
+      mulaiPTT: () => { mulaiPtt++; sandbox.S.pttAktif = true; return true; },
+      selesaiPTT: async () => { selesaiPtt++; sandbox.S.pttAktif = false; return true; },
+    },
+  };
+  const context = vm.createContext(sandbox);
+  vm.runInContext(section('let pttUI = false,', '// sekali saja:') + '\nglobalThis.__ptt = {mulaiTahanBicara, selesaiTahanBicara};', context);
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+
+  handlers.pointerdown[0]({pointerType: 'mouse', button: 0, pointerId: 1, preventDefault() {}});
+  await flush();
+  assert.equal(siapCount, 1, 'menahan tombol menyiapkan mikrofon');
+  assert.equal(mulaiPtt, 0);
+  assert.equal(tombol.focused, true);
+  assert.equal(tombol.aria['aria-pressed'], 'true');
+  assert.equal(classes.has('aktif'), true);
+  assert.equal(tombol.textContent, 'Menyiapkan mikrofon…');
+  siapSelesai(true);
+  await flush(); await flush();
+  assert.equal(mulaiPtt, 1);
+  assert.equal(sandbox.S.pttAktif, true);
+  assert.equal(tombol.textContent, 'Lepaskan untuk mengirim…');
+  handlers.pointerup[0]();
+  await flush(); await flush();
+  assert.equal(selesaiPtt, 1);
+  assert.equal(sandbox.S.pttAktif, false);
+  assert.equal(tombol.aria['aria-pressed'], 'false');
+  assert.equal(classes.has('aktif'), false);
+  assert.equal(tombol.textContent, 'Tahan untuk bicara');
+
+  sandbox.__ptt.mulaiTahanBicara();
+  await flush();
+  assert.equal(siapCount, 2);
+  sandbox.__ptt.selesaiTahanBicara();
+  await flush();
+  assert.equal(selesaiPtt, 2);
+  siapSelesai(true);
+  await flush(); await flush();
+  assert.equal(mulaiPtt, 1, 'melepas tombol sebelum siap tidak mulai merekam');
+  assert.equal(sandbox.S.pttAktif, false);
+  assert.equal(tombol.textContent, 'Tahan untuk bicara');
+
+  sandbox.S.awake = false;
+  sandbox.__ptt.mulaiTahanBicara();
+  await flush();
+  assert.match(catatan.at(-1), /Bangunkan Ringly/);
+  assert.equal(siapCount, 2, 'belum bangun tidak menyiapkan mikrofon');
+});

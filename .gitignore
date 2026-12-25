@@ -8,5 +8,7 @@ vrm/models/
 *.log
 .qoder/
 data/
+desktop/node_modules/
+desktop/dist/
 __pycache__/
 *.sqlite3*

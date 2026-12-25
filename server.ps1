@@ -45,6 +45,11 @@ if ($Buka) {
 $root = Join-Path $PSScriptRoot 'supertonic'
 $live2dRoot = Join-Path $PSScriptRoot 'live2d'
 $vrmRoot = Join-Path $PSScriptRoot 'vrm'
+$nyataRoot = Join-Path $PSScriptRoot 'nyata'
+$avatarRoot = Join-Path $PSScriptRoot 'avatar'
+$ikonRoot = Join-Path $PSScriptRoot 'ikon'
+$kenanganRoot = Join-Path $PSScriptRoot 'data\kenangan'
+$asalLokal = @("http://localhost:$port", "http://127.0.0.1:$port")
 # pendengaran: Qwen3-ASR lewat llama-server, hanya bisa diakses dari laptop ini
 $stt = Join-Path $PSScriptRoot 'stt'
 $exe = Join-Path $stt 'llama\llama-server.exe'
@@ -82,16 +87,47 @@ $types = @{
     '.moc3' = 'application/octet-stream'; '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.jpeg' = 'image/jpeg'
     '.wav' = 'audio/wav'; '.mp3' = 'audio/mpeg'; '.ogg' = 'audio/ogg'
     '.vert' = 'text/plain; charset=utf-8'; '.frag' = 'text/plain; charset=utf-8'; '.wasm' = 'application/wasm'
-    '.vrm' = 'model/gltf-binary'
+    '.vrm' = 'model/gltf-binary'; '.webmanifest' = 'application/manifest+json'
+}
+function Tulis-Json([System.Net.HttpListenerContext]$ctx, [int]$status, $obj) {
+    $ctx.Response.StatusCode = $status
+    $ctx.Response.ContentType = 'application/json; charset=utf-8'
+    $b = [Text.Encoding]::UTF8.GetBytes(($obj | ConvertTo-Json -Compress -Depth 5))
+    $ctx.Response.ContentLength64 = $b.Length
+    $ctx.Response.OutputStream.Write($b, 0, $b.Length)
+}
+function Baca-UriLoopback([string]$teks) {
+    try {
+        $u = [Uri]$teks
+        if ($u.Scheme -ne 'http' -and $u.Scheme -ne 'https') { return $null }
+        if ($u.UserInfo) { return $null }
+        if (@('127.0.0.1', 'localhost', '[::1]', '::1') -notcontains $u.Host.ToLowerInvariant()) { return $null }
+        return $u
+    } catch { return $null }
 }
 while ($listener.IsListening) {
     $ctx = $listener.GetContext()
     try {
         $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath)
         if ($path -eq '/api/local') {
+            $origin = $ctx.Request.Headers['Origin']
             $ctx.Response.ContentType = 'application/json; charset=utf-8'
             $ctx.Response.Headers.Add('Cache-Control', 'no-store')
-            if ($ctx.Request.HttpMethod -ne 'POST' -or $ctx.Request.Headers['Origin'] -ne "http://localhost:$port" -or $ctx.Request.Headers['X-Ringly-Local'] -ne '1') {
+            if ($asalLokal -contains $origin) {
+                $ctx.Response.Headers.Add('Access-Control-Allow-Origin', $origin)
+                $ctx.Response.Headers.Add('Vary', 'Origin')
+            }
+            if ($ctx.Request.HttpMethod -eq 'OPTIONS') {
+                if ($asalLokal -contains $origin) {
+                    $ctx.Response.Headers.Add('Access-Control-Allow-Methods', 'POST, OPTIONS')
+                    $ctx.Response.Headers.Add('Access-Control-Allow-Headers', 'Content-Type, X-Ringly-Local')
+                    $ctx.Response.Headers.Add('Access-Control-Max-Age', '600')
+                    $ctx.Response.StatusCode = 204
+                } else { $ctx.Response.StatusCode = 403 }
+                $ctx.Response.Close()
+                continue
+            }
+            if ($ctx.Request.HttpMethod -ne 'POST' -or ($asalLokal -notcontains $origin) -or $ctx.Request.Headers['X-Ringly-Local'] -ne '1') {
                 $ctx.Response.StatusCode = 403
                 $ctx.Response.Close()
                 continue
@@ -111,7 +147,7 @@ while ($listener.IsListening) {
                     $offset += $n
                 }
                 $req = [Net.HttpWebRequest]::Create("http://127.0.0.1:$portLokal/api/local")
-                $req.Method = 'POST'; $req.ContentType = 'application/json'; $req.Timeout = 7000
+                $req.Method = 'POST'; $req.ContentType = 'application/json'; $req.Timeout = 65000; $req.ReadWriteTimeout = 65000
                 $req.Headers['X-Ringly-Token'] = $tokenLokal
                 $req.ContentLength = $isi.Length
                 $output = $req.GetRequestStream()
@@ -130,6 +166,136 @@ while ($listener.IsListening) {
             $ctx.Response.Close()
             continue
         }
+        if ($path -eq '/api/tts') {
+            # suara tambahan: GPT-SoVITS lokal (wajib loopback) atau Fish Audio atas permintaan pengguna
+            $origin = $ctx.Request.Headers['Origin']
+            $ctx.Response.Headers.Add('Cache-Control', 'no-store')
+            if ($asalLokal -contains $origin) {
+                $ctx.Response.Headers.Add('Access-Control-Allow-Origin', $origin)
+                $ctx.Response.Headers.Add('Vary', 'Origin')
+            }
+            if ($ctx.Request.HttpMethod -eq 'OPTIONS') {
+                if ($asalLokal -contains $origin) {
+                    $ctx.Response.Headers.Add('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+                    $ctx.Response.Headers.Add('Access-Control-Allow-Headers', 'Content-Type, X-Ringly-Local')
+                    $ctx.Response.Headers.Add('Access-Control-Max-Age', '600')
+                    $ctx.Response.StatusCode = 204
+                } else { $ctx.Response.StatusCode = 403 }
+                $ctx.Response.Close()
+                continue
+            }
+            if ($ctx.Request.HttpMethod -eq 'GET') {
+                if (($origin -and ($asalLokal -notcontains $origin)) -or $ctx.Request.Headers['X-Ringly-Local'] -ne '1') {
+                    Tulis-Json $ctx 403 @{ error = 'Asal permintaan tidak diizinkan.' }
+                    $ctx.Response.Close()
+                    continue
+                }
+                $uCek = Baca-UriLoopback ([string]$ctx.Request.QueryString['url'])
+                if (-not $uCek) {
+                    Tulis-Json $ctx 400 @{ error = 'URL GPT-SoVITS harus loopback http/https.' }
+                    $ctx.Response.Close()
+                    continue
+                }
+                $hidup = $false; $kode = 0
+                try {
+                    $reqCek = [Net.HttpWebRequest]::Create($uCek.AbsoluteUri)
+                    $reqCek.Method = 'GET'; $reqCek.Timeout = 3000; $reqCek.ReadWriteTimeout = 3000
+                    try { $resCek = $reqCek.GetResponse() }
+                    catch [Net.WebException] { if ($_.Exception.Response) { $resCek = $_.Exception.Response } else { throw } }
+                    if ($resCek) { $kode = [int]$resCek.StatusCode; $resCek.Close(); $hidup = $true }
+                } catch { }
+                if ($hidup) { Tulis-Json $ctx 200 @{ ok = $true; status = $kode } }
+                else { Tulis-Json $ctx 200 @{ ok = $false; alasan = 'GPT-SoVITS belum menjawab di ' + $uCek.AbsoluteUri + '.' } }
+                $ctx.Response.Close()
+                continue
+            }
+            if ($ctx.Request.HttpMethod -ne 'POST' -or ($asalLokal -notcontains $origin) -or $ctx.Request.Headers['X-Ringly-Local'] -ne '1') {
+                Tulis-Json $ctx 403 @{ error = 'Asal permintaan tidak diizinkan.' }
+                $ctx.Response.Close()
+                continue
+            }
+            if ($ctx.Request.ContentLength64 -le 0 -or $ctx.Request.ContentLength64 -gt 32KB -or $ctx.Request.ContentType -notlike 'application/json*') {
+                Tulis-Json $ctx 413 @{ error = 'Data suara terlalu besar atau bukan JSON.' }
+                $ctx.Response.Close()
+                continue
+            }
+            try {
+                $pembaca = New-Object IO.StreamReader($ctx.Request.InputStream, [Text.Encoding]::UTF8)
+                try { $mentah = $pembaca.ReadToEnd() } finally { $pembaca.Close() }
+                $data = $mentah | ConvertFrom-Json
+            } catch {
+                Tulis-Json $ctx 400 @{ error = 'Data suara tidak valid.' }
+                $ctx.Response.Close()
+                continue
+            }
+            $mesin = [string]$data.mesin
+            $teks = [string]$data.text
+            if (-not $teks.Trim() -or $teks.Length -gt 2000) {
+                Tulis-Json $ctx 400 @{ error = 'Teks kosong atau terlalu panjang (maksimal 2000 karakter).' }
+                $ctx.Response.Close()
+                continue
+            }
+            $reqSuara = $null; $payload = ''
+            if ($mesin -eq 'sovits') {
+                $uSuara = Baca-UriLoopback ([string]$data.url)
+                $ref = [string]$data.ref_audio_path
+                if (-not $uSuara -or -not $ref.Trim() -or $ref.Length -gt 1000) {
+                    Tulis-Json $ctx 400 @{ error = 'URL loopback dan path audio referensi GPT-SoVITS wajib diisi.' }
+                    $ctx.Response.Close()
+                    continue
+                }
+                $payload = @{ text = $teks; text_lang = [string]$data.text_lang; ref_audio_path = $ref; prompt_text = [string]$data.prompt_text; prompt_lang = [string]$data.prompt_lang } | ConvertTo-Json -Compress -Depth 5
+                $reqSuara = [Net.HttpWebRequest]::Create($uSuara.AbsoluteUri)
+                $reqSuara.Method = 'POST'; $reqSuara.ContentType = 'application/json'; $reqSuara.Timeout = 120000; $reqSuara.ReadWriteTimeout = 120000
+            } elseif ($mesin -eq 'fish') {
+                $kunci = [string]$data.kunci; $voice = [string]$data.voiceId; $model = [string]$data.model
+                if (-not $kunci.Trim() -or -not $voice.Trim()) {
+                    Tulis-Json $ctx 400 @{ error = 'Kunci dan voice ID Fish Audio wajib diisi.' }
+                    $ctx.Response.Close()
+                    continue
+                }
+                if (-not $model.Trim()) { $model = 's2.1-pro' }
+                [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+                $payload = @{ text = $teks; format = 'wav'; reference_id = $voice } | ConvertTo-Json -Compress -Depth 5
+                $reqSuara = [Net.HttpWebRequest]::Create('https://api.fish.audio/v1/tts')
+                $reqSuara.Method = 'POST'; $reqSuara.ContentType = 'application/json'; $reqSuara.Timeout = 120000; $reqSuara.ReadWriteTimeout = 120000
+                $reqSuara.Headers['Authorization'] = 'Bearer ' + $kunci
+                $reqSuara.Headers['model'] = $model
+            } else {
+                Tulis-Json $ctx 400 @{ error = 'Mesin suara tidak dikenal.' }
+                $ctx.Response.Close()
+                continue
+            }
+            try {
+                $bytesKirim = [Text.Encoding]::UTF8.GetBytes($payload)
+                $reqSuara.ContentLength = $bytesKirim.Length
+                $aliranReq = $reqSuara.GetRequestStream()
+                try { $aliranReq.Write($bytesKirim, 0, $bytesKirim.Length) } finally { $aliranReq.Close() }
+                try { $resSuara = $reqSuara.GetResponse() }
+                catch [Net.WebException] { if ($_.Exception.Response) { $resSuara = $_.Exception.Response } else { throw } }
+                $kodeSuara = [int]$resSuara.StatusCode
+                if ($kodeSuara -ge 200 -and $kodeSuara -lt 300) {
+                    $memori = New-Object IO.MemoryStream
+                    $resSuara.GetResponseStream().CopyTo($memori)
+                    $bytesSuara = $memori.ToArray()
+                    $memori.Dispose()
+                    $ctx.Response.StatusCode = 200
+                    $tipeSuara = 'audio/wav'
+                    if ($resSuara.ContentType) { $tipeSuara = $resSuara.ContentType }
+                    $ctx.Response.ContentType = $tipeSuara
+                    $ctx.Response.ContentLength64 = $bytesSuara.Length
+                    $ctx.Response.OutputStream.Write($bytesSuara, 0, $bytesSuara.Length)
+                } else {
+                    Tulis-Json $ctx 502 @{ error = 'Mesin suara menolak permintaan (status ' + $kodeSuara + ').' }
+                }
+                $resSuara.Close()
+            } catch {
+                if ($mesin -eq 'fish') { Tulis-Json $ctx 502 @{ error = 'Fish Audio tidak bisa dihubungi.' } }
+                else { Tulis-Json $ctx 502 @{ error = 'GPT-SoVITS tidak bisa dihubungi. Pastikan API-nya berjalan di laptop ini.' } }
+            }
+            $ctx.Response.Close()
+            continue
+        }
         if ($path -eq '/stat') {
             $stat.diminta = Get-Date
             $bytes = [Text.Encoding]::UTF8.GetBytes($stat.json)
@@ -140,6 +306,9 @@ while ($listener.IsListening) {
         }
         $file = Join-Path $PSScriptRoot 'index.html'
         $ctx.Response.ContentType = 'text/html; charset=utf-8'
+        if ($path -eq '/' -and $ctx.Request.Url.Query -match '(^|&)mini=1(&|$)') {
+            $file = Join-Path $PSScriptRoot 'mini.html'
+        }
         if ($path.StartsWith('/supertonic/')) {
             # hanya file di dalam folder supertonic yang boleh dibaca
             $file = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $path.TrimStart('/')))
@@ -172,6 +341,28 @@ while ($listener.IsListening) {
             }
             $ctx.Response.ContentType = $types[$ext]
         }
+        if ($path.StartsWith('/nyata/')) {
+            # hanya aset potret Nyata dengan ekstensi yang dikenal yang boleh dibaca
+            $file = [IO.Path]::GetFullPath((Join-Path $nyataRoot $path.Substring('/nyata/'.Length)))
+            $ext = [IO.Path]::GetExtension($file).ToLowerInvariant()
+            if (-not $file.StartsWith($nyataRoot + '\', [StringComparison]::OrdinalIgnoreCase) -or -not $types.ContainsKey($ext) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
+                $ctx.Response.StatusCode = 404
+                $ctx.Response.Close()
+                continue
+            }
+            $ctx.Response.ContentType = $types[$ext]
+        }
+        if ($path.StartsWith('/avatar/')) {
+            # hanya aset avatar Ringly 2D dengan ekstensi yang dikenal yang boleh dibaca
+            $file = [IO.Path]::GetFullPath((Join-Path $avatarRoot $path.Substring('/avatar/'.Length)))
+            $ext = [IO.Path]::GetExtension($file).ToLowerInvariant()
+            if (-not $file.StartsWith($avatarRoot + '\', [StringComparison]::OrdinalIgnoreCase) -or -not $types.ContainsKey($ext) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
+                $ctx.Response.StatusCode = 404
+                $ctx.Response.Close()
+                continue
+            }
+            $ctx.Response.ContentType = $types[$ext]
+        }
         if ($path -match '^/[A-Za-z0-9_-]+\.js$') {
             # modul JS di folder utama (otak.js, ingatan.js, dst.)
             $file = Join-Path $PSScriptRoot $path.TrimStart('/')
@@ -181,6 +372,36 @@ while ($listener.IsListening) {
                 continue
             }
             $ctx.Response.ContentType = 'text/javascript'
+        }
+        if ($path -eq '/manifest.webmanifest') {
+            $file = Join-Path $PSScriptRoot 'manifest.webmanifest'
+            $ctx.Response.ContentType = $types['.webmanifest']
+        }
+        if ($path -eq '/mini.html') {
+            $file = Join-Path $PSScriptRoot 'mini.html'
+            $ctx.Response.ContentType = 'text/html; charset=utf-8'
+        }
+        if ($path.StartsWith('/ikon/')) {
+            # hanya ikon PNG lokal yang boleh dibaca
+            $file = [IO.Path]::GetFullPath((Join-Path $ikonRoot $path.Substring('/ikon/'.Length)))
+            $ext = [IO.Path]::GetExtension($file).ToLowerInvariant()
+            if ($ext -ne '.png' -or -not $file.StartsWith($ikonRoot + '\', [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
+                $ctx.Response.StatusCode = 404
+                $ctx.Response.Close()
+                continue
+            }
+            $ctx.Response.ContentType = 'image/png'
+        }
+        if ($path.StartsWith('/kenangan/')) {
+            # hanya PNG kenang-kenangan lokal yang boleh dibaca
+            $file = [IO.Path]::GetFullPath((Join-Path $kenanganRoot $path.Substring('/kenangan/'.Length)))
+            $ext = [IO.Path]::GetExtension($file).ToLowerInvariant()
+            if ($ext -ne '.png' -or -not $file.StartsWith($kenanganRoot + '\', [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
+                $ctx.Response.StatusCode = 404
+                $ctx.Response.Close()
+                continue
+            }
+            $ctx.Response.ContentType = 'image/png'
         }
         $ctx.Response.Headers.Add('Cache-Control','no-store')
         $stream = [IO.File]::OpenRead($file)
@@ -195,5 +416,9 @@ while ($listener.IsListening) {
     if ($listener) { $listener.Close() }
     if ($pengumpul) { $pengumpul.Stop(); $pengumpul.Dispose() }
     if ($llama -and -not $llama.HasExited) { $llama.Kill() }
-    if ($lokal -and -not $lokal.HasExited) { $lokal.Kill() }
+    # py.exe hanya peluncur: Kill() biasa meninggalkan python.exe yatim, jadi matikan seluruh pohon prosesnya.
+    if ($lokal -and -not $lokal.HasExited) {
+        try { & taskkill.exe /PID $lokal.Id /T /F *> $null } catch { }
+        if (-not $lokal.HasExited) { try { $lokal.Kill() } catch { } }
+    }
 }

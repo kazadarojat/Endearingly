@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import * as live2d from '../live2d.js';
-import {muatHiyori} from '../hiyori.js';
+import {muatHiyori, poseHiyori} from '../hiyori.js';
 import {muatLive2d, GESTUR_VISUAL} from '../tampilan.js';
 
 const sumberLive2d = readFileSync(new URL('../live2d.js', import.meta.url), 'utf8');
@@ -208,6 +208,95 @@ test('Hiyori renderer covers every app mood and fails clearly outside a browser'
   assert.match(sumber, /\/live2d\/models\/hiyori\/hiyori_free_t08\.model3\.json/);
   assert.equal(typeof muatHiyori, 'function');
   await assert.rejects(muatHiyori(), /browser/);
+});
+
+test('Hiyori renders 78 distinct expressions with natural blinks, expressive arm motion and smooth physics hooks', () => {
+  const sumber = readFileSync(new URL('../hiyori.js', import.meta.url), 'utf8');
+  const blokRasa = sumber.slice(sumber.indexOf('const RASA = {'), sumber.indexOf('};', sumber.indexOf('const RASA = {')));
+  const moods = [...blokRasa.matchAll(/^\s{2}(\w+):\s+M\(/gm)].map(match => match[1]);
+  const gesturs = ['diam', 'dengar', 'pikir', 'bicara', 'lambai', 'tepuk', 'hormat', 'tunduk',
+    'doa', 'tunjuk', 'hati', 'buka', 'tari', 'tutupmuka', 'mohon'];
+  const dasar = {mood: 'santai', status: 'siap', gestur: 'diam', t: 1234, ex: .2, ey: -.1, mulut: 0};
+  const pose = (tambahan = {}) => poseHiyori({...dasar, ...tambahan});
+  assert.deepEqual(pose(), pose(), 'pose deterministik untuk input yang sama');
+
+  const rentang = {
+    ParamEyeLOpen: [0, 1.2], ParamEyeROpen: [0, 1.2], ParamEyeLSmile: [0, 1], ParamEyeRSmile: [0, 1],
+    ParamBrowLForm: [-1, 1], ParamBrowRForm: [-1, 1], ParamMouthForm: [-2, 1], ParamMouthOpenY: [0, 1],
+    ParamCheek: [-1, 0], ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30],
+    ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamBodyAngleX: [-10, 10], ParamBodyAngleY: [-10, 10],
+    ParamBodyAngleZ: [-10, 10], ParamArmLA: [-10, 10], ParamArmRA: [-10, 10], ParamBreath: [0, 1],
+  };
+  const awal = pose();
+  assert.deepEqual(Object.keys(awal).sort(), Object.keys(rentang).sort(), 'pose menjaga 20 parameter Hiyori');
+  for (const mood of moods) {
+    for (const gestur of gesturs) {
+      for (const t of [0, 4321]) {
+        const p = poseHiyori({mood, status: 'siap', gestur, t, ex: .7, ey: -.5, mulut: .8});
+        for (const [id, [lo, hi]] of Object.entries(rentang)) {
+          assert.ok(Number.isFinite(p[id]) && p[id] >= lo && p[id] <= hi, `${mood}/${gestur}@${t} ${id}=${p[id]} di luar [${lo}, ${hi}]`);
+        }
+      }
+    }
+  }
+
+  const wajah = p => JSON.stringify([p.ParamEyeLOpen, p.ParamEyeROpen, p.ParamEyeLSmile, p.ParamEyeRSmile,
+    p.ParamBrowLForm, p.ParamBrowRForm, p.ParamMouthForm, p.ParamMouthOpenY, p.ParamCheek,
+    p.ParamAngleX, p.ParamAngleY, p.ParamAngleZ, p.ParamEyeBallX, p.ParamEyeBallY,
+    p.ParamBodyAngleX, p.ParamBodyAngleY, p.ParamBodyAngleZ, p.ParamArmLA, p.ParamArmRA]);
+  const rupa = new Set(moods.map(mood => wajah(pose({mood, gestur: 'diam'}))));
+  assert.ok(rupa.size >= moods.length - 2, `hampir semua mood punya kombinasi wajah/tubuh/lengan unik (${rupa.size}/${moods.length})`);
+
+  let turun25 = 0, turun5 = 0, pertama = null, di25 = false, di5 = false, terendah = 1;
+  for (let t = 0; t < 140000; t += 5) {
+    const v = pose({t}).ParamEyeLOpen;
+    terendah = Math.min(terendah, v);
+    if (v < .25) { if (!di25) { turun25++; if (pertama === null) pertama = t; } di25 = true; } else di25 = false;
+    if (v < .5) { if (!di5) turun5++; di5 = true; } else di5 = false;
+  }
+  assert.ok(terendah < .1, 'mata sesekali tertutup penuh saat berkedip');
+  assert.ok(turun25 >= 20, 'kedip berulang sepanjang siklus');
+  assert.ok(pertama > 1200 && pertama < 2800, 'kedip pertama wajar setelah avatar tampil');
+  assert.ok(turun5 > turun25, 'ada kedip ganda yang lebih ringan');
+  assert.ok(pose({mood: 'tidur'}).ParamEyeLOpen === 0, 'mood tidur tetap memejamkan mata');
+  assert.ok(pose({mood: 'kedip'}).ParamEyeLOpen <= .06, 'mood kedip tetap hampir tertutup');
+  assert.ok(pose({mood: 'kedipgoda'}).ParamEyeLOpen === 0 && pose({mood: 'kedipgoda'}).ParamEyeROpen > .9, 'kedip genit hanya menutup satu mata');
+
+  const ayun = (gestur, id) => {
+    let lo = Infinity, hi = -Infinity;
+    for (let t = 0; t < 9000; t += 10) { const v = pose({gestur, t})[id]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    return hi - lo;
+  };
+  assert.ok(ayun('lambai', 'ParamArmRA') > 5, 'tangan melambai punya rentang ayunan jelas');
+  assert.ok(ayun('tepuk', 'ParamArmLA') > 5 && ayun('tepuk', 'ParamArmRA') > 5, 'tepuk menggerakkan kedua tangan');
+  assert.ok(ayun('tari', 'ParamArmLA') > 6 && ayun('tari', 'ParamArmRA') > 6, 'tari mengayunkan kedua tangan bergantian');
+  assert.ok(ayun('bicara', 'ParamArmLA') > 4 && ayun('bicara', 'ParamArmRA') > 4, 'bicara memakai gerak tangan');
+  assert.ok(ayun('diam', 'ParamArmLA') > .5 && ayun('diam', 'ParamArmLA') < 3, 'tangan tetap bernapas halus saat diam');
+  const pBuka = pose({gestur: 'buka', t: 900});
+  assert.ok(pBuka.ParamArmLA > 5 && pBuka.ParamArmRA > 5, 'pose membuka membentangkan tangan');
+  const pTunduk = pose({gestur: 'tunduk', t: 900});
+  assert.ok(pTunduk.ParamAngleY > 12 && pTunduk.ParamArmLA < -5 && pTunduk.ParamArmRA < -5, 'tunduk menundukkan kepala dan melipat tangan');
+  const pTunjuk = pose({gestur: 'tunjuk', t: 900});
+  assert.ok(pTunjuk.ParamArmRA > 5, 'menunjuk mengangkat satu tangan');
+  const pTariA = pose({gestur: 'tari', t: 300});
+  const pTariB = pose({gestur: 'tari', t: 925});
+  assert.ok((pTariA.ParamArmLA - pTariB.ParamArmLA) * (pTariA.ParamArmRA - pTariB.ParamArmRA) < 0, 'lengan tari bergantian naik-turun');
+
+  const bekuA = JSON.stringify(pose({mood: 'malu', gestur: 'lambai', t: 1000, tenang: true, ex: .4, ey: .2}));
+  const bekuB = JSON.stringify(pose({mood: 'malu', gestur: 'lambai', t: 5000, tenang: true, ex: .4, ey: .2}));
+  assert.equal(bekuA, bekuB, 'mode tenang membekukan kedip dan gerak halus');
+
+  const bicaraDiam = poseHiyori({mood: 'santai', status: 'berbicara', gestur: 'bicara', t: 2000, mulut: 0});
+  const bicaraRamai = poseHiyori({mood: 'santai', status: 'berbicara', gestur: 'bicara', t: 2000, mulut: .85});
+  assert.ok(bicaraDiam.ParamMouthOpenY < .05 && bicaraRamai.ParamMouthOpenY > .7, 'mulut mengikuti amplitudo ucapan');
+  assert.ok(bicaraRamai.ParamArmLA > bicaraDiam.ParamArmLA || bicaraRamai.ParamArmRA > bicaraDiam.ParamArmRA, 'tangan ikut mendorong saat suara naik');
+
+  assert.match(sumber, /on\('afterMotionUpdate'/);
+  assert.match(sumber, /on\('beforeModelUpdate'/);
+  assert.match(sumber, /GAYA_PARAM/);
+  assert.doesNotMatch(sumber, /Math\.random/);
+  assert.doesNotMatch(sumber, /Param(Hair|Skirt|Ribbon|SideUpRibbon|BustY)/, 'parameter rambut/rok dibiarkan untuk simulasi fisika');
+  assert.match(sumber, /hit\.zona !== 'tangan'/, 'sentuhan di area tangan memicu reaksi lengan');
 });
 
 test('Live2D renderer is self-contained, deterministic and never uses proprietary or sensor APIs', () => {

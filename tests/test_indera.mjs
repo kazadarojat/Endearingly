@@ -199,7 +199,7 @@ test('camera revocation while vision module is loading stops the newly loaded de
   } finally { h.kamera.matikan(); h.restore(); }
 });
 
-function micPalsu({izin = {mikrofon: true}, stt = null, recognition = null, getUserMedia = null, analisis = null, sekarang = null} = {}) {
+function micPalsu({izin = {mikrofon: true}, stt = null, recognition = null, getUserMedia = null, analisis = null, sekarang = null, luar = null} = {}) {
   const S = {awake: true};
   const elements = new Map();
   const el = id => { if (!elements.has(id)) elements.set(id, {textContent: '', style: {}}); return elements.get(id); };
@@ -223,6 +223,7 @@ function micPalsu({izin = {mikrofon: true}, stt = null, recognition = null, getU
   };
   if (analisis) opsi.analisis = analisis;
   if (sekarang) opsi.sekarang = sekarang;
+  if (luar) opsi.luar = luar;
   const mic = buatMikrofon(opsi);
   const restore = () => { if (original) Object.defineProperty(globalThis, 'navigator', {value: {mediaDevices: original}, configurable: true}); };
   return {mic, S, el, catat, didengar, notes, izin, restore};
@@ -554,6 +555,271 @@ test('M2 browser recognition observation keeps real confidence or null and no ac
     h.mic.matikan();
     assert.equal(h.mic.rec.aborted, true);
   } finally { h.mic.matikan(); h.restore(); }
+});
+
+test('push-to-talk holds raw audio, bypasses VAD and transcribes on release', async () => {
+  let proses, kirimData;
+  const diproses = [];
+  const potong = {masuk: 0, ulang: 0, get menangkap() { return false; }, sejauhIni: () => null};
+  const stt = {
+    siap: async () => true,
+    pemotong: cb => { proses = cb; return {masuk() { potong.masuk++; }, ulang() { potong.ulang++; }, get menangkap() { return false; }, sejauhIni: () => null}; },
+    mulaiRekam: async cb => { kirimData = cb; return {}; },
+    tulisUcapan: async data => { diproses.push(data); return 'Halo tahan'; },
+  };
+  const analisis = (data, opsi) => buatPengamatan({
+    sumber: 'mikrofon', waktu: opsi.waktu, berlakuMs: opsi.berlakuMs, tersedia: true,
+    kualitas: {cukup: true, jenis: 'ucapan'}, keyakinan: null,
+    data: {teks: null, fitur: {}, emosi: null},
+  });
+  const h = micPalsu({stt, recognition: false, analisis, sekarang: () => 20000});
+  try {
+    await h.mic.mulai();
+    assert.ok(h.mic.rekam);
+    assert.equal(h.mic.mulaiPTT(), true);
+    assert.equal(h.S.pttAktif, true);
+    assert.equal(h.S.listening, true);
+    assert.equal(h.S.capturing, true);
+    for (let i = 0; i < 3; i++) kirimData(new Float32Array(1600).fill(0.2));
+    assert.equal(potong.masuk, 0, 'VAD dilewati selama tahan bicara');
+    assert.equal(h.mic.mulaiPTT(), false, 'tidak bisa mulai dua kali saat masih menahan');
+    assert.equal(await h.mic.selesaiPTT(), true);
+    assert.equal(diproses.length, 1);
+    assert.equal(diproses[0].length, 4800);
+    assert.equal(diproses[0][0], Math.fround(0.2));
+    assert.equal(h.didengar.length, 1);
+    assert.equal(h.didengar[0][0], 'Halo tahan');
+    assert.equal(h.S.ucapan, 'Halo tahan');
+    assert.equal(h.S.pttAktif, false);
+    assert.equal(h.S.capturing, false);
+    assert.equal(h.S.transcribing, false);
+
+    assert.equal(h.mic.mulaiPTT(), true);
+    assert.equal(potong.ulang >= 2, true, 'buffer diulang saat tahan dimulai');
+    kirimData(new Float32Array(1600).fill(0.2));
+    assert.equal(await h.mic.selesaiPTT(), false);
+    assert.equal(diproses.length, 1, 'tahanan terlalu singkat tidak ditranskripsi');
+    assert.match(h.notes.join('\n'), /terlalu singkat/);
+    assert.equal(h.S.pttAktif, false);
+    assert.equal(h.S.capturing, false);
+
+    h.S.talking = true;
+    assert.equal(h.mic.mulaiPTT(), false);
+    h.S.talking = false;
+    h.S.busy = true;
+    assert.equal(h.mic.mulaiPTT(), false);
+    h.S.busy = false;
+    h.izin.mikrofon = false;
+    assert.equal(h.mic.mulaiPTT(), false);
+    h.izin.mikrofon = true;
+    h.S.awake = false;
+    assert.equal(h.mic.mulaiPTT(), false);
+    h.S.awake = true;
+    h.mic.matikan();
+    assert.equal(h.S.pttAktif, false);
+    assert.equal(h.mic.mulaiPTT(), false, 'mikrofon yang dihentikan tidak bisa tahan bicara');
+  } finally { h.mic.matikan(); h.restore(); }
+});
+
+test('push-to-talk can turn the microphone on by holding when it is not started yet', async () => {
+  let kirimData, siapCount = 0;
+  const stt = {
+    siap: async () => { siapCount++; return true; },
+    pemotong: () => ({masuk() {}, ulang() {}, get menangkap() { return false; }, sejauhIni: () => null}),
+    mulaiRekam: async cb => { kirimData = cb; return {}; },
+    tulisUcapan: async data => { assert.equal(data.length, 3200); return 'Halo nyalakan'; },
+  };
+  const analisis = (data, opsi) => buatPengamatan({
+    sumber: 'mikrofon', waktu: opsi.waktu, berlakuMs: opsi.berlakuMs, tersedia: true,
+    kualitas: {cukup: true, jenis: 'ucapan'}, keyakinan: null,
+    data: {teks: null, fitur: {}, emosi: null},
+  });
+  const h = micPalsu({stt, recognition: false, analisis, sekarang: () => 20000});
+  try {
+    assert.equal(h.mic.aktif, false);
+    assert.equal(await h.mic.pastikanSiap(), true, 'tahan bicara menyalakan mikrofon yang belum mulai');
+    assert.equal(siapCount, 1);
+    assert.equal(h.mic.aktif, true);
+    assert.equal(h.mic.mulaiPTT(), true);
+    kirimData(new Float32Array(1600).fill(0.2));
+    kirimData(new Float32Array(1600).fill(0.2));
+    assert.equal(await h.mic.selesaiPTT(), true);
+    assert.equal(h.didengar.length, 1);
+    assert.equal(h.didengar[0][0], 'Halo nyalakan');
+
+    h.mic.matikan();
+    assert.equal(h.mic.aktif, false);
+    assert.equal(await h.mic.pastikanSiap(), true, 'tahan bicara dapat menyalakan ulang mikrofon');
+    assert.equal(siapCount, 2);
+    assert.equal(h.mic.mulaiPTT(), true);
+  } finally { h.mic.matikan(); h.restore(); }
+});
+
+test('push-to-talk lazy start keeps permission, awake and busy gates', async () => {
+  let siapCount = 0, rekamCount = 0;
+  const stt = {
+    siap: async () => { siapCount++; return true; },
+    pemotong: () => ({masuk() {}, ulang() {}, get menangkap() { return false; }, sejauhIni: () => null}),
+    mulaiRekam: async () => { rekamCount++; return {}; },
+    tulisUcapan: async () => '',
+  };
+  const h = micPalsu({stt, recognition: false});
+  try {
+    h.izin.mikrofon = false;
+    assert.equal(await h.mic.pastikanSiap(), false);
+    assert.equal(h.mic.aktif, false);
+    assert.equal(siapCount + rekamCount, 0, 'izin mati tidak memulai mikrofon');
+    h.izin.mikrofon = true;
+    h.S.awake = false;
+    assert.equal(await h.mic.pastikanSiap(), false);
+    assert.equal(h.mic.aktif, false);
+    assert.equal(siapCount + rekamCount, 0, 'belum bangun tidak memulai mikrofon');
+    h.S.awake = true;
+    h.S.talking = true;
+    assert.equal(await h.mic.pastikanSiap(), false);
+    assert.equal(siapCount + rekamCount, 0, 'sedang bicara tidak memulai mikrofon');
+    h.S.talking = false;
+    assert.equal(await h.mic.pastikanSiap(), true);
+    assert.equal(siapCount, 1);
+    assert.equal(rekamCount, 1);
+    assert.equal(await h.mic.pastikanSiap(), true);
+    assert.equal(siapCount, 1, 'mikrofon yang sudah siap tidak dimulai ulang');
+  } finally { h.mic.matikan(); h.restore(); }
+});
+
+test('push-to-talk waits for an in-flight microphone start without starting audio twice', async () => {
+  let siapSelesai, siapCount = 0, rekamCount = 0;
+  const stt = {
+    siap: () => { siapCount++; return new Promise(resolve => { siapSelesai = resolve; }); },
+    pemotong: () => ({masuk() {}, ulang() {}, get menangkap() { return false; }, sejauhIni: () => null}),
+    mulaiRekam: async () => { rekamCount++; return {}; },
+    tulisUcapan: async () => '',
+  };
+  const h = micPalsu({stt, recognition: false});
+  try {
+    const mulai = h.mic.mulai();
+    await flush();
+    assert.equal(siapCount, 1);
+    const siap = h.mic.pastikanSiap();
+    const status = await Promise.race([siap, new Promise(resolve => setImmediate(() => resolve('menunggu')))]);
+    assert.equal(status, 'menunggu', 'tahan bicara menunggu proses mulai yang sedang berjalan');
+    siapSelesai(true);
+    await mulai;
+    assert.equal(await siap, true);
+    assert.equal(siapCount, 1);
+    assert.equal(rekamCount, 1, 'hanya satu perekam yang dimulai');
+    assert.equal(h.mic.mulaiPTT(), true);
+  } finally { h.mic.matikan(); h.restore(); }
+});
+
+test('push-to-talk waits for the newest microphone start when an earlier start is superseded', async () => {
+  const resolvers = [];
+  let rekamCount = 0;
+  const stt = {
+    siap: () => new Promise(resolve => resolvers.push(resolve)),
+    pemotong: () => ({masuk() {}, ulang() {}, get menangkap() { return false; }, sejauhIni: () => null}),
+    mulaiRekam: async () => { rekamCount++; return {}; },
+    tulisUcapan: async () => '',
+  };
+  const h = micPalsu({stt, recognition: false});
+  try {
+    const pertama = h.mic.mulai();
+    await flush();
+    const siap = h.mic.pastikanSiap();
+    const kedua = h.mic.mulai();
+    assert.notEqual(kedua, pertama, 'mulai berikutnya tetap memulai ulang mikrofon');
+    resolvers[0](true);
+    await flush();
+    resolvers[1](true);
+    await kedua;
+    assert.equal(await siap, true);
+    assert.equal(rekamCount, 1, 'hanya start terbaru yang memasang perekam');
+    assert.equal(h.mic.mulaiPTT(), true);
+  } finally { h.mic.matikan(); h.restore(); }
+});
+
+test('push-to-talk lazy start falls back to Edge recognition when local STT is unavailable', async () => {
+  class Recognition { constructor() { this.started = 0; this.aborted = false; } start() { this.started++; } abort() { this.aborted = true; } }
+  const s = streamPalsu();
+  const stt = {siap: async () => false};
+  const h = micPalsu({stt, recognition: Recognition, getUserMedia: async () => s});
+  try {
+    assert.equal(await h.mic.pastikanSiap(), true);
+    assert.ok(h.mic.rec);
+    assert.equal(h.mic.mulaiPTT(), true);
+    assert.equal(h.S.pttAktif, true);
+    assert.equal(await h.mic.selesaiPTT(), true);
+  } finally { h.mic.matikan(); h.restore(); }
+});
+
+test('push-to-talk uses the cloud STT adapter without local readiness or preview calls', async () => {
+  let kirimData;
+  let siapLokal = 0, lokal = 0, preview = 0;
+  const potong = {masuk() {}, ulang() {}, get menangkap() { return false; }, sejauhIni: () => null};
+  const stt = {
+    siap: async () => { siapLokal++; return true; },
+    pemotong: () => potong,
+    mulaiRekam: async cb => { kirimData = cb; return {}; },
+    tulisUcapan: async (data, signal) => { if (signal) preview++; else lokal++; return 'lokal'; },
+  };
+  const panggilan = [];
+  const luar = {
+    dipilih: () => true, aktif: () => true, alasan: () => '',
+    transkripsi: async (samples, signal) => { panggilan.push({samples, signal}); return '  Halo dari awan  '; },
+  };
+  const analisis = (data, opsi) => buatPengamatan({
+    sumber: 'mikrofon', waktu: opsi.waktu, berlakuMs: opsi.berlakuMs, tersedia: true,
+    kualitas: {cukup: true, jenis: 'ucapan'}, keyakinan: null,
+    data: {teks: null, fitur: {}, emosi: null},
+  });
+  const h = micPalsu({stt, recognition: false, analisis, sekarang: () => 20000, luar});
+  try {
+    await h.mic.mulai();
+    assert.equal(siapLokal, 0, 'jalur cloud tidak menunggu STT lokal');
+    assert.equal(h.mic.mulaiPTT(), true);
+    kirimData(new Float32Array(2400).fill(0.1));
+    kirimData(new Float32Array(2400).fill(0.3));
+    assert.equal(preview + lokal, 0);
+    assert.equal(await h.mic.selesaiPTT(), true);
+    assert.equal(panggilan.length, 1);
+    assert.equal(panggilan[0].samples.length, 4800);
+    assert.equal(panggilan[0].samples[0], Math.fround(0.1));
+    assert.equal(panggilan[0].samples[4800 - 1], Math.fround(0.3));
+    assert.equal(lokal + preview, 0, 'audio hanya lewat adapter cloud');
+    assert.equal(h.didengar.length, 1);
+    assert.equal(h.didengar[0][0], 'Halo dari awan');
+    assert.equal(h.S.ucapan, 'Halo dari awan');
+  } finally { h.mic.matikan(); h.restore(); }
+});
+
+test('cloud STT failure falls back to Edge recognition and keeps local path when cloud is inactive', async () => {
+  class Recognition { constructor() { this.aborted = false; this.started = 0; } start() { this.started++; } abort() { this.aborted = true; } }
+  const catat = [];
+  const stt = {
+    siap: async () => false,
+    pemotong: () => ({masuk() {}, ulang() {}, get menangkap() { return false; }, sejauhIni: () => null}),
+    mulaiRekam: async () => { throw new Error('mikrofon sibuk'); },
+    tulisUcapan: async () => '',
+  };
+  const luar = {dipilih: () => true, aktif: () => true, alasan: () => '', transkripsi: async () => 'x'};
+  const h = micPalsu({stt, recognition: Recognition, luar});
+  try {
+    await h.mic.mulai();
+    await flush();
+    assert.match(h.notes.join('\n'), /STT cloud gagal \(mikrofon sibuk\), pakai pendengaran Edge/);
+    assert.ok(h.mic.rec);
+  } finally { h.mic.matikan(); h.restore(); }
+
+  const h2 = micPalsu({stt, recognition: Recognition,
+    luar: {dipilih: () => true, aktif: () => false, alasan: () => 'Kunci API Groq belum diisi.', transkripsi: async () => 'x'}});
+  try {
+    await h2.mic.mulai();
+    await flush();
+    assert.match(h2.notes.join('\n'), /STT cloud tidak aktif: Kunci API Groq belum diisi\.; memakai STT lokal\/Edge/);
+    assert.ok(h2.mic.rec);
+    assert.ok(h2.mic.rec.started >= 1, 'pendengaran Edge menggantikan cloud yang tidak siap');
+    catat.push(...h2.didengar);
+  } finally { h2.mic.matikan(); h2.restore(); }
 });
 
 test('vision worker exposes stop and rejects detections after stop', async t => {

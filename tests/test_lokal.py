@@ -64,6 +64,22 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(state["preferensi"], {})
         self.assertEqual(state["persona"]["nama"], "Ringly")
 
+    def test_replace_history_is_atomic_and_validated(self):
+        self.op("message", role="user", content="Lama")
+        self.assertEqual(self.op("riwayat_ganti", pesan=[
+            {"role": "user", "content": "Halo"},
+            {"role": "assistant", "content": "Hai"},
+        ])["result"], 2)
+        riwayat = self.op("state")["state"]["riwayat"]
+        self.assertEqual([(m["role"], m["content"]) for m in riwayat], [("user", "Halo"), ("assistant", "Hai")])
+        with self.assertRaises(ValueError):
+            self.op("riwayat_ganti", pesan=[{"role": "user", "content": "Baru"}, {"role": "system", "content": "x"}])
+        with self.assertRaises(ValueError):
+            self.op("riwayat_ganti", pesan=[{"role": "user", "content": "   "}])
+        self.assertEqual(len(self.op("state")["state"]["riwayat"]), 2)
+        self.assertEqual(self.op("riwayat_ganti", pesan=[])["result"], 0)
+        self.assertEqual(self.op("state")["state"]["riwayat"], [])
+
     def test_emotions_persist_without_changing_permissions_or_profile(self):
         emotion = json.loads(json.dumps(DEFAULT_EMOTION))
         emotion.update(nilai={"senang": 15, "marah": 5, "takut": 5, "bingung": 10, "sedih": 60, "jijik": 5}, waktu=1000)

@@ -147,6 +147,12 @@ let lalu = 0, moodLalu = '', ganti = 0, gaya = BAWAAN;
 
 // sentuhan: posisi bagian tubuh diingat dari bingkai terakhir
 let mBadan = null, mKepala = null, pegangan = null;
+let tarikAwal = null, tarikBagian = null;
+const tarikK = {x: 0, y: 0, putar: 0}, tujuK = {x: 0, y: 0, putar: 0};
+const tarikB = {x: 0, y: 0, putar: 0}, tujuB = {x: 0, y: 0, putar: 0};
+const nolTarik = (a, b) => { a.x = 0; a.y = 0; a.putar = 0; if (b) { b.x = 0; b.y = 0; b.putar = 0; } };
+const KEPALA_TARIK = ['kepala', 'pita'];
+const BADAN_TARIK = ['wajah', 'hidung', 'bahu', 'kaki'];
 const tataDari = t => {
   const n = (v, b) => typeof v === 'number' && Number.isFinite(v) ? v : b;
   const o = t && typeof t === 'object' ? t : {};
@@ -174,10 +180,31 @@ export function kena(x, y) {
   if (b.y >= 320 && b.y < 378 && Math.abs(b.x) < 46) return {zona: 'kaki'};
   return null;
 }
-export const pegang = (hit, x, y) => { pegangan = {...hit, x, y}; };
-export const lepas = () => { pegangan = null; };
+export const pegang = (hit, x, y) => {
+  if (!hit) { pegangan = null; return; }
+  const sama = pegangan && pegangan.zona === hit.zona && (pegangan.sisi ?? 0) === (hit.sisi ?? 0);
+  if (!sama) tarikAwal = {x, y};
+  pegangan = {...hit, x, y};
+  const dx = Math.max(-1, Math.min(1, (x - tarikAwal.x) / 120));
+  const dy = Math.max(-1, Math.min(1, (y - tarikAwal.y) / 120));
+  if (KEPALA_TARIK.includes(hit.zona)) {
+    tarikBagian = 'kepala';
+    tujuK.x = dx * 16; tujuK.y = dy * 10; tujuK.putar = dx * .34;
+    nolTarik(tujuB);
+  } else if (BADAN_TARIK.includes(hit.zona)) {
+    tarikBagian = 'badan';
+    tujuB.x = dx * 12; tujuB.y = dy * 6; tujuB.putar = dx * .14;
+    nolTarik(tujuK);
+  } else {
+    tarikBagian = null;
+    nolTarik(tujuK, tujuB);
+  }
+};
+export const lepas = () => { pegangan = null; tarikAwal = null; tarikBagian = null; nolTarik(tujuK, tujuB); };
 export function hentikan() {
   pegangan = null;
+  tarikAwal = null; tarikBagian = null;
+  nolTarik(tarikK, tarikB); nolTarik(tujuK, tujuB);
   for (let i = 0; i < 4; i++) tangan[i] = POSE.diam[i];
   lalu = 0; moodLalu = ''; ganti = 0; gaya = BAWAAN;
   mBadan = mKepala = null;
@@ -190,8 +217,13 @@ export function gambar(g, w, h, o = {}) {
   const [mata, bibir, alis, rona = 0, poseMood = 'diam', efek = null, condong = 0] = RUPA[mood] || RUPA.santai;
   const pose = gestur && gestur !== 'diam' && POSE[gestur] ? gestur : poseMood;
   const buka = (status === null || status === 'berbicara') && Number.isFinite(mulut) ? Math.max(0, Math.min(1, mulut)) : 0;
-  const d = tenang ? 0 : t / 1000, halus = tenang ? 1 : Math.min(1, Math.max(0, t - lalu) / 110);
+  const d = tenang ? 0 : t / 1000, jeda = Math.max(0, Math.min(80, t - lalu));
+  const halus = tenang ? 1 : Math.min(1, jeda / 110);
   lalu = t;
+  const lajuK = tenang ? 1 : 1 - Math.exp(-jeda / (tarikBagian === 'kepala' ? 55 : 150));
+  const lajuB = tenang ? 1 : 1 - Math.exp(-jeda / (tarikBagian === 'badan' ? 55 : 150));
+  tarikK.x += (tujuK.x - tarikK.x) * lajuK; tarikK.y += (tujuK.y - tarikK.y) * lajuK; tarikK.putar += (tujuK.putar - tarikK.putar) * lajuK;
+  tarikB.x += (tujuB.x - tarikB.x) * lajuB; tarikB.y += (tujuB.y - tarikB.y) * lajuB; tarikB.putar += (tujuB.putar - tarikB.putar) * lajuB;
   if (mood !== moodLalu) { moodLalu = mood; ganti = tenang ? -1e9 : t; }
   const kedip = !tenang && (((t + 320) % 4600) < 140);
   const tuju = [...POSE[pose]];
@@ -230,9 +262,10 @@ export function gambar(g, w, h, o = {}) {
   bulat(g, 0, 368, 70 + lompat * .8, 8, 'rgba(255,150,170,.3)');
 
   g.translate(0, 368 + lompat);
-  g.rotate(ayun);
+  g.rotate(ayun + tarikB.putar);
   g.scale(1 + pantul * .035, 1 - pantul * .05);
   g.translate(0, -368);
+  if (tarikB.x || tarikB.y) g.translate(tarikB.x, tarikB.y);
 
   // kepala menoleh dan miring mengikuti arah pandang dan suasana
   const miring = tenang ? ex * .08 + condong + (pose === 'tunduk' ? .16 : pose === 'doa' ? .08 : pose === 'tutupmuka' ? -.06 : 0)
@@ -241,7 +274,8 @@ export function gambar(g, w, h, o = {}) {
       + (mood === 'bicara' ? Math.sin(d * 2.3) * .035 : 0) + (mood === 'pusing' ? Math.sin(d * 3) * .13 : 0);
   const kepala = isi => {
     g.save();
-    g.translate(0, 90); g.rotate(miring); g.translate(ex * 5, ey * 4 + nafas * .6 + (pose === 'tunduk' ? 10 : pose === 'doa' ? 4 : pose === 'mohon' ? 5 : 0) + (mood === 'bicara' ? Math.sin(d * 4.6) * 1.2 : 0));
+    g.translate(0, 90); g.rotate(miring + tarikK.putar);
+    g.translate(ex * 5 + tarikK.x, ey * 4 + nafas * .6 + (pose === 'tunduk' ? 10 : pose === 'doa' ? 4 : pose === 'mohon' ? 5 : 0) + (mood === 'bicara' ? Math.sin(d * 4.6) * 1.2 : 0) + (!tenang && buka > 0 ? -buka * 2.4 : 0) + tarikK.y);
     g.scale(.8, .8); g.translate(0, -90); // kepala lebih kecil dari badan
     mKepala = g.getTransform();
     isi();
@@ -259,7 +293,7 @@ export function gambar(g, w, h, o = {}) {
   });
   const gerak = tenang ? [0, 0, 0, 0]
     : pose === 'lambai' ? [Math.sin(d * 10) * 18, 0, 0, 0]
-    : pose === 'bicara' ? [Math.sin(d * 3) * 10, Math.sin(d * 4.7) * 12, Math.sin(d * 2.7) * 8, Math.cos(d * 3.4) * 7]
+    : pose === 'bicara' ? [Math.sin(d * 3) * 10 + buka * 14, Math.sin(d * 4.7) * 12 - buka * 4, Math.sin(d * 2.7) * 8 + buka * 9, Math.cos(d * 3.4) * 7 - buka * 3]
     : pose === 'semangat' ? [0, Math.sin(d * 9) * 9, 0, 0]
     : pose === 'tepuk' ? [0, Math.sin(d * 9) * 4, 0, Math.sin(d * 9) * 4]
     : pose === 'tari' ? [Math.sin(d * 5) * 20, Math.sin(d * 6) * 12, -Math.sin(d * 5) * 20, Math.sin(d * 6 + 1) * 12]

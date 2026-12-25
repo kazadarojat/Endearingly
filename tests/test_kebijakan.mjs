@@ -23,11 +23,15 @@ const stateAwal = {
 };
 
 test('permission defaults separate capture, cloud, storage and action', () => {
-  assert.deepEqual(keb.semua(), {kamera: true, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: false, kenali: false});
+  assert.deepEqual(keb.semua(), {kamera: true, mikrofon: true, simpan: true, cloudTeks: true, cloudSuara: false, cloudKamera: false, kenali: false, layar: false, cloudLayar: false});
   assert.equal(keb.periksa('kamera', 'ambil'), true);
   assert.equal(keb.periksa('kamera', 'cloud'), false);
+  assert.equal(keb.periksa('mikrofon', 'cloud'), false, 'audio mentah ke cloud butuh izin cloudSuara terpisah');
+  assert.equal(keb.periksa('teks', 'cloud'), true);
+  keb.ubah({cloudSuara: true});
   assert.equal(keb.periksa('mikrofon', 'cloud'), true);
   assert.equal(keb.periksa('teks', 'cloud'), true);
+  keb.ubah({cloudSuara: false});
   assert.equal(keb.periksa('teks', 'simpan'), true);
   assert.equal(keb.periksa('kamera', 'tindakan'), false);
   assert.equal(keb.periksa('teks', 'tindakan'), false);
@@ -36,7 +40,7 @@ test('permission defaults separate capture, cloud, storage and action', () => {
 });
 
 test('local face recognition permission is separate and never grants cloud access', () => {
-  keb.ubah({kenali: true});
+  keb.ubah({kenali: true, cloudSuara: true});
   assert.equal(keb.boleh('kenali'), true);
   assert.equal(keb.periksa('kamera', 'cloud'), false);
   assert.equal(keb.periksa('kamera', 'ambil'), true);
@@ -50,21 +54,23 @@ test('local face recognition permission is separate and never grants cloud acces
 
 test('camera and microphone capture permissions gate every cloud path', () => {
   const matriks = keb.matriks;
-  assert.equal(matriks({kamera: false, mikrofon: true, cloudTeks: true, cloudKamera: true, simpan: true}, 'kamera', 'cloud'), false);
-  assert.equal(matriks({kamera: true, mikrofon: false, cloudTeks: true, cloudKamera: true, simpan: true}, 'mikrofon', 'cloud'), false);
-  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: false, cloudKamera: true, simpan: true}, 'mikrofon', 'cloud'), false);
-  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: false, cloudKamera: true, simpan: true}, 'teks', 'cloud'), false);
-  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudKamera: false, simpan: true}, 'kamera', 'cloud'), false);
-  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudKamera: true, simpan: true}, 'kamera', 'cloud'), true);
+  assert.equal(matriks({kamera: false, mikrofon: true, cloudTeks: true, cloudSuara: true, cloudKamera: true, simpan: true}, 'kamera', 'cloud'), false);
+  assert.equal(matriks({kamera: true, mikrofon: false, cloudTeks: true, cloudSuara: true, cloudKamera: true, simpan: true}, 'mikrofon', 'cloud'), false);
+  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: false, cloudSuara: true, cloudKamera: true, simpan: true}, 'mikrofon', 'cloud'), false);
+  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudSuara: false, cloudKamera: true, simpan: true}, 'mikrofon', 'cloud'), false, 'cloudSuara wajib untuk audio mentah');
+  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: false, cloudSuara: true, cloudKamera: true, simpan: true}, 'teks', 'cloud'), false);
+  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudSuara: true, cloudKamera: false, simpan: true}, 'kamera', 'cloud'), false);
+  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudSuara: true, cloudKamera: true, simpan: true}, 'kamera', 'cloud'), true);
+  assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudSuara: true, cloudKamera: true, simpan: true}, 'mikrofon', 'cloud'), true);
   for (const sumber of ['kamera', 'mikrofon', 'teks']) {
-    assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudKamera: true, simpan: false}, sumber, 'simpan'), false);
-    assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudKamera: true, simpan: true}, sumber, 'simpan'), true);
+    assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudSuara: true, cloudKamera: true, simpan: false}, sumber, 'simpan'), false);
+    assert.equal(matriks({kamera: true, mikrofon: true, cloudTeks: true, cloudSuara: true, cloudKamera: true, simpan: true}, sumber, 'simpan'), true);
   }
 });
 
 test('permission changes persist, reject unknown keys and recover from corrupt storage', () => {
   keb.ubah({cloudKamera: true, kamera: false, tidakDikenal: true, simpan: 'ya'});
-  assert.deepEqual(keb.semua(), {kamera: false, mikrofon: true, simpan: true, cloudTeks: true, cloudKamera: true, kenali: false});
+  assert.deepEqual(keb.semua(), {kamera: false, mikrofon: true, simpan: true, cloudTeks: true, cloudSuara: false, cloudKamera: true, kenali: false, layar: false, cloudLayar: false});
   assert.match(store.get(keb.KUNCI), /"cloudKamera":true/);
   keb.ubah({kenali: true});
   assert.match(store.get(keb.KUNCI), /"kenali":true/);

@@ -1,0 +1,202 @@
+{
+  "format": "ringly-live2d-style/rig@1",
+  "name": "Ringly · Nyata",
+  "texture": "nyata.png",
+  "width": 540,
+  "height": 760,
+  "camera": {
+    "anchorX": 262,
+    "anchorY": 380,
+    "faceY": 0.56
+  },
+  "features": {
+    "face": {
+      "cx": 262,
+      "cy": 232,
+      "rx": 72,
+      "ry": 70,
+      "angle": 0
+    },
+    "eyes": {
+      "l": {
+        "cx": 226,
+        "cy": 208,
+        "rx": 20,
+        "ry": 12,
+        "angle": 0
+      },
+      "r": {
+        "cx": 297,
+        "cy": 208,
+        "rx": 20,
+        "ry": 12,
+        "angle": 0
+      }
+    },
+    "brows": {
+      "l": {
+        "cx": 224,
+        "cy": 189,
+        "rx": 26,
+        "ry": 8,
+        "angle": 0
+      },
+      "r": {
+        "cx": 300,
+        "cy": 189,
+        "rx": 26,
+        "ry": 8,
+        "angle": 0
+      }
+    },
+    "mouth": {
+      "cx": 262,
+      "cy": 273,
+      "rx": 33,
+      "ry": 12,
+      "angle": 0
+    },
+    "lipUpper": {
+      "cx": 261,
+      "cy": 269.5,
+      "rx": 26,
+      "ry": 5.5,
+      "angle": 0
+    },
+    "lipLower": {
+      "cx": 262,
+      "cy": 276.5,
+      "rx": 25,
+      "ry": 7,
+      "angle": 0
+    },
+    "corners": {
+      "l": {
+        "cx": 234,
+        "cy": 266.5
+      },
+      "r": {
+        "cx": 290,
+        "cy": 266.5
+      }
+    },
+    "cheeks": {
+      "l": {
+        "cx": 215,
+        "cy": 237,
+        "rx": 26,
+        "ry": 16,
+        "angle": 0
+      },
+      "r": {
+        "cx": 307,
+        "cy": 237,
+        "rx": 26,
+        "ry": 16,
+        "angle": 0
+      }
+    },
+    "hair": {
+      "l": {
+        "cx": 150,
+        "cy": 360,
+        "rx": 58,
+        "ry": 200
+      },
+      "r": {
+        "cx": 380,
+        "cy": 360,
+        "rx": 56,
+        "ry": 200
+      }
+    },
+    "jaw": {
+      "cx": 262,
+      "sigma": 46
+    },
+    "neckPivot": {
+      "x": 262,
+      "y": 330
+    },
+    "bodyPivot": {
+      "x": 262,
+      "y": 742
+    }
+  },
+  "mesh": {
+    "cell": 20,
+    "faceCell": 8,
+    "faceBox": [
+      184,
+      156,
+      340,
+      312
+    ]
+  },
+  "zones": {
+    "pita": {
+      "yMax": 160,
+      "xMin": 95,
+      "xMax": 430
+    },
+    "face": {
+      "cx": 262,
+      "cy": 232,
+      "rx": 72,
+      "ry": 70,
+      "angle": 0
+    },
+    "cheeks": {
+      "l": {
+        "cx": 215,
+        "cy": 237,
+        "rx": 30,
+        "ry": 20
+      },
+      "r": {
+        "cx": 307,
+        "cy": 237,
+        "rx": 30,
+        "ry": 20
+      }
+    },
+    "nose": {
+      "cx": 260,
+      "cy": 252,
+      "rx": 14,
+      "ry": 12
+    },
+    "jaga": {
+      "xMin": 200,
+      "xMax": 325,
+      "yMin": 445,
+      "yMax": 610
+    },
+    "tangan": {
+      "l": {
+        "cx": 145,
+        "cy": 685,
+        "rx": 46,
+        "ry": 80
+      },
+      "r": {
+        "cx": 378,
+        "cy": 685,
+        "rx": 46,
+        "ry": 80
+      }
+    },
+    "kepala": {
+      "cx": 262,
+      "cy": 205,
+      "rx": 176,
+      "ry": 200
+    },
+    "bahu": {
+      "xMin": 72,
+      "xMax": 452,
+      "yMin": 395,
+      "yMax": 520
+    }
+  }
+}

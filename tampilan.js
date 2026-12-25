@@ -24,7 +24,7 @@ export function normalisasiVisual(sumber = {}) {
   const status = STATUS_VISUAL.includes(o.status) ? o.status : mood === 'tidur' ? 'tidur' : 'siap';
   const angka = (nilai, bawaan) => typeof nilai === 'number' && Number.isFinite(nilai) ? nilai : bawaan;
   const batas = (nilai, min, max) => Math.max(min, Math.min(max, nilai));
-  return {
+  const hasil = {
     mood,
     status,
     t: angka(o.t, 0),
@@ -34,6 +34,17 @@ export function normalisasiVisual(sumber = {}) {
     gestur: GESTUR_VISUAL.includes(o.gestur) ? o.gestur : gesturBawaan(status, mood),
     tenang: !!o.tenang,
   };
+  if (o.viseme && typeof o.viseme === 'object') {
+    const v = o.viseme;
+    hasil.viseme = {
+      vokal: ['a', 'i', 'u', 'e', 'o'].includes(v.vokal) ? v.vokal : null,
+      faktor: batas(angka(v.faktor, 1), 0, 1),
+      lebar: batas(angka(v.lebar, .5), 0, 1),
+      bulat: batas(angka(v.bulat, 0), 0, 1),
+      buka: batas(angka(v.buka, 0), 0, 1),
+    };
+  }
+  return hasil;
 }
 
 function bacaTata(t) {
@@ -174,15 +185,26 @@ function bungkusLive2d(c) {
   };
 }
 
-let modulLive2d = null, hiyoriGagal = false;
+let modulLive2d = null, ringlyGagal = false, hiyoriGagal = false;
 export async function muatLive2d(impor = null) {
-  if (!impor && !hiyoriGagal && typeof document !== 'undefined') {
-    try {
-      const h = await import('/hiyori.js');
-      return await h.muatHiyori();
-    } catch (e) {
-      hiyoriGagal = true;
-      console.warn?.('Hiyori tidak tersedia, memakai rig vektor:', e?.message || e);
+  if (!impor && typeof document !== 'undefined') {
+    if (!ringlyGagal) {
+      try {
+        const r = await import('/ringly2d.js');
+        return await r.muatRingly2d();
+      } catch (e) {
+        ringlyGagal = true;
+        console.warn?.('Avatar Ringly 2D tidak tersedia, mencoba Hiyori:', e?.message || e);
+      }
+    }
+    if (!hiyoriGagal) {
+      try {
+        const h = await import('/hiyori.js');
+        return await h.muatHiyori();
+      } catch (e) {
+        hiyoriGagal = true;
+        console.warn?.('Hiyori tidak tersedia, memakai rig vektor:', e?.message || e);
+      }
     }
   }
   if (!modulLive2d) modulLive2d = await (impor ? impor() : import('/live2d.js'));
@@ -193,6 +215,21 @@ let modul3d = null;
 export async function muat3d(impor = null) {
   if (!modul3d) modul3d = await (impor ? impor() : import('/live3d.js'));
   return await modul3d.muatTigaD();
+}
+
+let modulNyata = null, nyataGagal = false;
+export async function muatNyata(impor = null) {
+  if (!impor && typeof document !== 'undefined' && !nyataGagal) {
+    try {
+      const r = await import('/ringly2d.js');
+      return await r.muatRingly2d({nama: 'nyata', gaya: 'nyata', dasar: '/avatar/nyata/', berkasRig: 'nyata.json', rig: r.RIG_NYATA});
+    } catch (e) {
+      nyataGagal = true;
+      console.warn?.('Avatar Nyata mesh tidak tersedia, memakai potret Nyata:', e?.message || e);
+    }
+  }
+  if (!modulNyata) modulNyata = await (impor ? impor() : import('/nyata.js'));
+  return await modulNyata.muatNyata();
 }
 
 let modulChibi = null;

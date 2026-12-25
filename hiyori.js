@@ -16,7 +16,7 @@ const RASA = {
   senyum:    M(.95, .75, .08, .95, .6, .1, .08, 0, {kepalaY: -2, gerak: 'ayun'}),
   kalem:     M(.7, .45, -.05, .55, .3, .09, .03, 0, {kepalaY: -1, bolaY: .12, gerak: 'ayun'}),
   melamun:   M(.8, .2, .15, .25, .2, .17, .05, 0, {alisL: -.3, alisR: .15, bolaX: .6, bolaY: .55, kepalaX: 8, kepalaY: -4, kepalaZ: 4, gerak: 'ayun'}),
-  nyanyi:    M(.2, .9, .2, .85, .55, .14, .65, 0, {kepalaX: 4, kepalaY: -3, kepalaZ: 6, badanZ: 4, lenganL: -6, lenganR: 2, gerak: 'goyang'}),
+  nyanyi:    M(.2, .9, .2, .85, .55, .14, .65, 0, {kepalaX: 4, kepalaY: -3, kepalaZ: 6, badanZ: 4, lenganL: -4, lenganR: 5, gerak: 'goyang'}),
   penasaran: M(1.12, .15, .05, .35, .25, .15, .32, 0, {mataL: 1.0, mataR: 1.15, alisL: -.65, alisR: .15, bolaX: .55, bolaY: .25, kepalaX: 10, kepalaY: -4, kepalaZ: 5, gerak: 'ayun'}),
   nguap:     M(.05, .35, -.45, -.4, .25, .1, 1, 0, {kepalaX: -3, kepalaY: 8, bolaY: -.4, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
   kedip:     M(.05, .25, 0, .35, .25, .04, .02, 0, {}),
@@ -26,20 +26,20 @@ const RASA = {
   hangat:    M(.85, .7, -.1, .85, .8, .14, .12, 0, {alisL: -.16, alisR: -.05, kepalaY: -3, kepalaZ: 4, gerak: 'ayun'}),
   bicara:    M(.98, .25, .06, .55, .25, .05, .2, 0, {kepalaX: 2, gerak: 'ayun'}),
   mikir:     M(.8, .05, .15, -.15, .15, .12, .02, 0, {alisL: -.35, alisR: .45, bolaX: -.55, bolaY: .6, kepalaX: -8, kepalaY: -4, kepalaZ: 5, lenganL: -10, gerak: 'ayun'}),
-  senang:    M(.2, 1, .3, 1, .8, .1, .65, 0, {kepalaY: -3, lenganL: 2, lenganR: 2, gerak: 'lompat'}),
+  senang:    M(.2, 1, .3, 1, .8, .1, .65, 0, {kepalaY: -3, lenganL: 4.2, lenganR: 4.2, gerak: 'lompat'}),
   sapa:      M(.95, .5, .2, 1, .6, -.14, .45, 0, {mataL: 0, senyumL: 1, mataR: 1.1, senyumR: .25, alisL: -.25, alisR: .25, kepalaX: 4, kepalaY: -3, kepalaZ: -5, lenganR: 8, gerak: 'goyang'}),
   sayang:    M(.3, 1, .15, 1, 1, .16, .3, 0, {kepalaX: 3, kepalaY: -4, kepalaZ: 5, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
-  malu:      M(.2, .95, -.3, .45, 1, -.17, .15, 0, {alisL: -.4, alisR: -.25, bolaX: -.3, kepalaX: -8, kepalaY: 6, kepalaZ: -7, badanX: -4, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
-  kaget:     M(1.2, 0, -.85, -.8, .15, -.04, .85, 0, {alisL: -.95, alisR: -.8, bolaY: .2, kepalaY: -8, kepalaZ: -4, badanX: -3, lenganL: 9, lenganR: 9, gerak: 'lompat'}),
+  malu:      M(.2, .95, -.3, .45, 1, -.17, .15, 0, {alisL: -.4, alisR: -.25, bolaX: -.3, kepalaX: -4, kepalaY: 9, kepalaZ: -7, badanX: -4, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  kaget:     M(1.2, 0, -.85, -.8, .15, -.04, .85, 0, {alisL: -.95, alisR: -.8, bolaY: .2, kepalaY: -8, kepalaZ: -4, badanX: -3, lenganL: 9.2, lenganR: 9.2, gerak: 'lompat'}),
   sedih:     M(.65, 0, -.95, -1.4, .1, .1, .12, 0, {alisL: -1, alisR: -.9, bolaY: -.55, bolaX: -.15, kepalaX: -3, kepalaY: 9, kepalaZ: 5, badanX: -2, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
   peluk:     M(.12, 1, .1, .95, 1, .2, .15, 0, {kepalaY: 3, kepalaZ: 6, badanX: 2, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
-  ketawa:    M(.08, 1, .35, 1, .85, .15, 1, 0, {mataL: .05, mataR: .12, kepalaX: 2, kepalaY: 4, kepalaZ: 5, badanX: 2, badanY: 3, gerak: 'lompat'}),
+  ketawa:    M(.08, 1, .35, 1, .85, .15, 1, 0, {mataL: .05, mataR: .12, kepalaX: 2, kepalaY: 4, kepalaZ: 5, badanX: 2, badanY: 3, lenganL: .6, lenganR: .6, gerak: 'lompat'}),
   ngambek:   M(.85, .35, .8, -1.3, .65, -.15, .25, 0, {mataL: .22, mataR: .6, alisL: .95, alisR: .65, bolaX: .6, kepalaX: 12, kepalaY: 2, kepalaZ: -8, badanZ: -3, lenganL: -10, lenganR: -10, gerak: 'geleng'}),
-  semangat:  M(1.15, .45, .35, .95, .55, -.06, .55, 0, {mataL: 1.1, mataR: 1.15, kepalaX: 2, kepalaY: -4, kepalaZ: -3, badanX: 4, lenganL: 3, lenganR: 3, gerak: 'lompat'}),
-  makan:     M(.55, .75, .1, .75, .6, .1, .55, 0, {kepalaX: 3, kepalaY: 2, kepalaZ: 4, gerak: 'angguk'}),
+  semangat:  M(1.15, .45, .35, .95, .55, -.06, .55, 0, {mataL: 1.1, mataR: 1.15, kepalaX: 2, kepalaY: -4, kepalaZ: -3, badanX: 4, lenganL: 4.5, lenganR: 4.5, gerak: 'lompat'}),
+  makan:     M(.55, .75, .1, .75, .6, .1, .55, 0, {kepalaX: 3, kepalaY: 2, kepalaZ: 4, lenganL: -4, lenganR: 2.5, gerak: 'angguk'}),
   jaga:      M(1, .05, .55, -.6, .05, .02, .04, 0, {alisL: .6, alisR: .5, bolaX: -.25, kepalaX: -4, kepalaY: 1, badanX: 2, lenganL: -8, lenganR: -8}),
-  bangga:    M(.15, .85, .1, 1, .5, -.08, .32, 0, {mataL: .12, mataR: .18, alisL: -.3, alisR: .3, kepalaX: 2, kepalaY: -13, kepalaZ: -5, bolaY: -.15, badanX: 4, lenganL: -8, lenganR: 4, gerak: 'ayun'}),
-  jahil:     M(.9, .35, .1, .95, .65, .17, .35, 0, {mataL: 0, senyumL: 1, mataR: 1.05, senyumR: .15, alisL: -.55, alisR: .35, bolaX: .35, kepalaX: 6, kepalaY: -3, kepalaZ: 6, lenganR: 6, gerak: 'goyang'}),
+  bangga:    M(.15, .85, .1, 1, .5, -.08, .32, 0, {mataL: .12, mataR: .18, alisL: -.3, alisR: .3, kepalaX: 2, kepalaY: -13, kepalaZ: -5, bolaY: -.15, badanX: 4, lenganL: -8, lenganR: 5.5, gerak: 'ayun'}),
+  jahil:     M(.9, .35, .1, .95, .65, .17, .35, 0, {mataL: 0, senyumL: 1, mataR: 1.05, senyumR: .15, alisL: -.55, alisR: .35, bolaX: .35, kepalaX: 6, kepalaY: -3, kepalaZ: 6, lenganR: 7.2, gerak: 'goyang'}),
   nangis:    M(.12, .2, -1, -1.5, .85, .09, .6, 0, {mataL: .1, mataR: .16, senyumL: .15, senyumR: .22, alisL: -1, alisR: -.95, bolaY: -.35, kepalaX: -2, kepalaY: 8, kepalaZ: 4, badanY: 2, lenganL: -10, lenganR: -10, gerak: 'goyang'}),
   terharu:   M(.85, .7, -.6, .55, 1, .14, .22, 0, {alisL: -.75, alisR: -.55, bolaY: .25, kepalaY: 3, kepalaZ: 5, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
   takut:     M(1.1, 0, -.95, -1.1, .05, -.08, .5, 0, {alisL: -1, alisR: -.85, bolaX: -.35, bolaY: -.3, kepalaX: -6, kepalaY: 3, kepalaZ: -4, badanX: -4, badanZ: -3, lenganL: -10, lenganR: -10, gerak: 'getar'}),
@@ -47,43 +47,43 @@ const RASA = {
   pusing:    M(.7, .05, -.35, -.55, .3, .18, .4, 0, {mataL: .5, mataR: .88, alisL: -.6, alisR: .25, bolaX: -.45, bolaY: .45, kepalaX: -6, kepalaY: 4, kepalaZ: 10, badanZ: 5, gerak: 'goyang'}),
   bosan:     M(.38, .05, -.05, -.5, .1, .13, .12, 0, {mataL: .3, mataR: .46, alisL: -.15, alisR: .1, bolaX: .65, kepalaX: 14, kepalaY: 2, kepalaZ: 5, gerak: 'ayun'}),
   cemburu:   M(.65, .05, .15, -.95, .85, -.1, .12, 0, {mataL: .45, mataR: .78, alisL: -.45, alisR: .55, bolaX: .6, bolaY: -.05, kepalaX: 10, kepalaY: 2, kepalaZ: -5, badanX: 3, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
-  marah:     M(.95, 0, 1, -1.45, .35, -.04, .8, 0, {mataL: .88, mataR: .98, alisL: 1, alisR: 1, bolaX: .15, bolaY: .05, kepalaX: 0, kepalaY: 4, badanX: 5, badanZ: -2, lenganL: 10, lenganR: 10, gerak: 'getar'}),
+  marah:     M(.95, 0, 1, -1.45, .35, -.04, .8, 0, {mataL: .88, mataR: .98, alisL: 1, alisR: 1, bolaX: .15, bolaY: .05, kepalaX: 0, kepalaY: 4, badanX: 5, badanZ: -2, lenganL: 9.2, lenganR: 9.2, gerak: 'getar'}),
   kecewa:    M(.3, .05, -.85, -1.25, .05, .08, .08, 0, {alisL: -.95, alisR: -.75, bolaY: -.55, kepalaX: 0, kepalaY: 10, kepalaZ: 4, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
   kagum:     M(1.2, .55, -.5, .75, .55, .08, .5, 0, {alisL: -.6, alisR: -.45, bolaY: .25, kepalaX: 2, kepalaY: -6, kepalaZ: 4, gerak: 'ayun'}),
-  lapar:     M(1.15, .1, -.3, -.1, .55, .08, .55, 0, {alisL: -.55, alisR: .1, bolaY: -.35, bolaX: .35, kepalaX: 6, kepalaY: 3, kepalaZ: 4, gerak: 'ayun'}),
-  jempol:    M(.95, .5, .2, 1, .7, .13, .5, 0, {mataL: 0, senyumL: 1, mataR: 1.05, senyumR: .3, alisL: -.3, alisR: .3, kepalaX: 5, kepalaY: -3, kepalaZ: 5, lenganR: 8, gerak: 'goyang'}),
-  peace:     M(.95, .5, .2, 1, .7, -.16, .55, 0, {mataL: 0, senyumL: 1, mataR: 1.08, senyumR: .25, alisL: -.2, alisR: .3, kepalaX: -5, kepalaY: -2, kepalaZ: -6, lenganL: 8, gerak: 'goyang'}),
+  lapar:     M(1.15, .1, -.3, -.1, .55, .08, .55, 0, {alisL: -.55, alisR: .1, bolaY: -.35, bolaX: .35, kepalaX: 6, kepalaY: 3, kepalaZ: 4, lenganL: -3, lenganR: 3, gerak: 'ayun'}),
+  jempol:    M(.95, .5, .2, 1, .7, .13, .5, 0, {mataL: 0, senyumL: 1, mataR: 1.05, senyumR: .3, alisL: -.3, alisR: .3, kepalaX: 5, kepalaY: -3, kepalaZ: 5, lenganR: 9.2, gerak: 'goyang'}),
+  peace:     M(.95, .5, .2, 1, .7, -.16, .55, 0, {mataL: 0, senyumL: 1, mataR: 1.08, senyumR: .25, alisL: -.2, alisR: .3, kepalaX: -5, kepalaY: -2, kepalaZ: -6, lenganL: 9.2, gerak: 'goyang'}),
   cium:      M(.95, .5, -.05, .8, 1, -.15, .2, 0, {mataL: 0, senyumL: 1, mataR: 1.05, senyumR: .2, alisL: -.2, alisR: -.05, kepalaX: -4, kepalaY: 2, kepalaZ: -5, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
   manja:     M(1.1, .45, -.55, .7, 1, -.18, .25, 0, {alisL: -.7, alisR: -.4, bolaY: .35, kepalaX: -5, kepalaY: -4, kepalaZ: -6, lenganL: -10, lenganR: -10, gerak: 'goyang'}),
   curiga:    M(.6, .05, 0, .1, .1, .12, .03, 0, {mataL: .28, mataR: .95, alisL: -.8, alisR: .4, bolaX: -.65, bolaY: -.1, kepalaX: -10, kepalaY: 2, kepalaZ: 6, badanX: -3, gerak: 'ayun'}),
   kesal:     M(.72, .02, .85, -.95, .2, -.09, .28, 0, {mataL: .58, mataR: .86, alisL: .95, alisR: .7, bolaX: .35, bolaY: -.05, kepalaX: 5, kepalaY: 3, kepalaZ: -4, badanX: 3, gerak: 'getar'}),
   gugup:     M(1.08, .05, -.8, -.45, .85, .08, .3, 0, {alisL: -.9, alisR: -.55, bolaX: .55, bolaY: .25, kepalaX: 7, kepalaY: 2, kepalaZ: 5, badanX: 2, lenganL: -10, lenganR: -10, gerak: 'getar'}),
-  lega:      M(.15, 1, -.1, .85, .5, .1, .42, 0, {kepalaX: 2, kepalaY: 3, kepalaZ: 4, lenganL: -6, lenganR: -6, gerak: 'ayun'}),
+  lega:      M(.15, 1, -.1, .85, .5, .1, .42, 0, {kepalaX: 2, kepalaY: 3, kepalaZ: 4, lenganL: -4, lenganR: -4, gerak: 'ayun'}),
   rindu:     M(.72, .35, -.55, .35, .9, .15, .12, 0, {alisL: -.65, alisR: -.45, bolaX: .35, bolaY: .45, kepalaX: 6, kepalaY: -4, kepalaZ: 4, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
   murung:    M(.42, .02, -.9, -1.3, 0, .14, .05, 0, {alisL: -.95, alisR: -.85, bolaY: -.65, kepalaX: -2, kepalaY: 12, kepalaZ: 8, badanX: -3, badanZ: 2, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
   panik:     M(1.2, 0, -1, -1.4, .25, -.1, 1, 0, {mataL: 1.12, mataR: 1.2, alisL: -1, alisR: -.75, bolaX: .5, bolaY: .2, kepalaX: -6, kepalaY: -4, kepalaZ: 8, badanX: -6, badanY: 3, lenganL: 10, lenganR: 10, gerak: 'getar'}),
   sombong:   M(.65, .25, 0, 1, .25, -.12, .05, 0, {mataL: .42, mataR: .95, alisL: -.55, alisR: .45, bolaX: .45, bolaY: -.3, kepalaX: 8, kepalaY: -10, kepalaZ: -6, badanX: 5, lenganL: -8, lenganR: -8, gerak: 'ayun'}),
   heran:     M(1.15, .05, -.25, .1, .2, .18, .5, 0, {alisL: -.75, alisR: -.15, bolaX: .35, bolaY: .1, kepalaX: 8, kepalaY: -5, kepalaZ: -6, gerak: 'ayun'}),
-  berharap:  M(1.15, .4, -.6, .5, .9, .12, .2, 0, {alisL: -.75, alisR: -.5, bolaX: .25, bolaY: .5, kepalaX: 5, kepalaY: -6, kepalaZ: 5, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
-  kucing:    M(.12, 1, .2, 1, .8, .15, .35, 0, {alisL: -.25, alisR: .1, kepalaX: 4, kepalaY: 2, kepalaZ: 5, gerak: 'goyang'}),
+  berharap:  M(1.15, .4, -.6, .5, .9, .12, .2, 0, {alisL: -.75, alisR: -.5, bolaX: .25, bolaY: .5, kepalaX: 5, kepalaY: -6, kepalaZ: 5, lenganL: 2.2, lenganR: 2.2, gerak: 'ayun'}),
+  kucing:    M(.12, 1, .2, 1, .8, .15, .35, 0, {alisL: -.25, alisR: .1, kepalaX: 4, kepalaY: 2, kepalaZ: 5, lenganL: 1.5, lenganR: 1.5, gerak: 'goyang'}),
   kenyang:   M(.15, 1, .05, 1, .8, -.09, .3, 0, {kepalaX: 3, kepalaY: 2, kepalaZ: -4, lenganL: -10, lenganR: -10, gerak: 'angguk'}),
   canggung:  M(1, .1, -.45, -.3, .95, -.13, .2, 0, {alisL: -.6, alisR: .05, bolaX: -.65, bolaY: -.25, kepalaX: -10, kepalaY: 4, kepalaZ: -6, badanX: -3, lenganL: -10, lenganR: -10, gerak: 'getar'}),
   jijik:     M(.45, 0, .75, -1.65, .05, -.14, .55, 0, {mataL: .15, mataR: .62, alisL: .95, alisR: .35, bolaX: .6, bolaY: -.2, kepalaX: -15, kepalaY: 6, kepalaZ: -9, badanX: -6, badanZ: -3, lenganL: 7, lenganR: -8, gerak: 'getar'}),
   bengong:   M(.98, .04, .05, -.15, .1, .11, .2, 0, {bolaX: -.15, bolaY: .45, kepalaX: 4, kepalaY: -4, kepalaZ: 3, gerak: 'ayun'}),
-  takjub:    M(1.2, .25, -.65, .45, .55, -.06, .72, 0, {alisL: -.75, alisR: -.6, bolaY: .4, kepalaX: 0, kepalaY: -10, kepalaZ: -3, badanX: 3, lenganL: 4, lenganR: 4, gerak: 'lompat'}),
+  takjub:    M(1.2, .25, -.65, .45, .55, -.06, .72, 0, {alisL: -.75, alisR: -.6, bolaY: .4, kepalaX: 0, kepalaY: -10, kepalaZ: -3, badanX: 3, lenganL: 5.2, lenganR: 5.2, gerak: 'lompat'}),
   menyesal:  M(.55, .05, -.9, -1.1, .35, .12, .22, 0, {alisL: -1, alisR: -.8, bolaY: -.5, kepalaX: -2, kepalaY: 12, kepalaZ: 6, badanX: -2, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
   cuek:      M(.45, .04, .05, -.25, .05, .12, .02, 0, {mataL: .38, mataR: .5, alisL: -.4, alisR: .15, bolaX: .7, bolaY: .2, kepalaX: 14, kepalaY: -2, kepalaZ: 5, badanX: 2, gerak: 'ayun'}),
   menolak:   M(.12, .15, .7, -1.2, .15, -.07, .35, 0, {mataL: .08, mataR: .2, alisL: .8, alisR: .6, kepalaX: -8, kepalaY: 3, kepalaZ: -5, badanX: -4, badanZ: -3, lenganL: 6, lenganR: 6, gerak: 'geleng'}),
   setuju:    M(.95, .7, .08, .95, .55, .08, .45, 0, {kepalaX: 2, kepalaY: 4, kepalaZ: 3, bolaY: .1, lenganL: -4, lenganR: -4, gerak: 'angguk'}),
   terpesona: M(1.2, .35, -.55, .85, 1, .14, .4, 0, {alisL: -.65, alisR: -.45, bolaX: .15, bolaY: .3, kepalaX: 3, kepalaY: -5, kepalaZ: 5, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
-  menang:    M(.15, 1, .3, 1, .8, .12, .7, 0, {kepalaX: 2, kepalaY: -4, kepalaZ: 4, badanX: 3, lenganL: 6, lenganR: 6, gerak: 'lompat'}),
-  hormat:    M(.8, .5, 0, .7, .45, .08, .18, 0, {kepalaX: 8, kepalaY: 2, kepalaZ: 2, lenganR: 8, gerak: 'angguk'}),
-  berdoa:    M(.15, .55, -.05, .55, .5, .07, .14, 0, {kepalaX: 9, kepalaY: 1, kepalaZ: 2, lenganL: 4, lenganR: 4, gerak: 'ayun'}),
-  tunduk:    M(.35, .35, -.45, .25, .55, .1, .12, 0, {kepalaX: 14, kepalaY: 4, kepalaZ: 3, badanX: 4, lenganL: -8, lenganR: -8, gerak: 'diam'}),
-  kedinginan: M(.55, .25, -.5, -.15, .45, .07, .24, 0, {mataL: .4, mataR: .55, kepalaX: 6, kepalaY: 2, kepalaZ: -3, lenganL: -8, lenganR: -8, gerak: 'getar'}),
+  menang:    M(.15, 1, .3, 1, .8, .12, .7, 0, {kepalaX: 2, kepalaY: -4, kepalaZ: 4, badanX: 3, lenganL: 6.5, lenganR: 6.5, gerak: 'lompat'}),
+  hormat:    M(.8, .5, 0, .7, .45, .08, .18, 0, {kepalaX: 3, kepalaY: 6, kepalaZ: 2, lenganR: 8, gerak: 'angguk'}),
+  berdoa:    M(.15, .55, -.05, .55, .5, .07, .14, 0, {kepalaX: 1.5, kepalaY: 9, kepalaZ: 2, lenganL: 4, lenganR: 4, gerak: 'ayun'}),
+  tunduk:    M(.35, .35, -.45, .25, .55, .1, .12, 0, {kepalaX: 2, kepalaY: 12, kepalaZ: 3, badanX: 4, lenganL: -8, lenganR: -8, gerak: 'diam'}),
+  kedinginan: M(.55, .25, -.5, -.15, .45, .07, .24, 0, {mataL: .4, mataR: .55, kepalaX: 6, kepalaY: 2, kepalaZ: -3, lenganL: -9.5, lenganR: -9.5, gerak: 'getar'}),
   kegerahan: M(.42, .25, -.3, -.1, .9, -.08, .38, 0, {mataL: .3, mataR: .5, kepalaX: 2, kepalaY: -3, kepalaZ: -5, bolaY: .1, gerak: 'ayun'}),
   berbisik:  M(.85, .4, .05, .45, .55, .12, .14, 0, {mataL: .04, senyumL: 1, mataR: 1.02, senyumR: .2, bolaX: .5, kepalaX: 4, kepalaY: -7, kepalaZ: 7, lenganR: 5, gerak: 'ayun'}),
-  merajuk:   M(.55, .25, .75, -1.1, .8, -.14, .18, 0, {mataL: .2, mataR: .55, alisL: .9, alisR: .6, bolaX: .55, kepalaX: 11, kepalaY: 3, kepalaZ: -7, badanZ: -3, lenganL: 3, lenganR: 3, gerak: 'geleng'}),
+  merajuk:   M(.55, .25, .75, -1.1, .8, -.14, .18, 0, {mataL: .2, mataR: .55, alisL: .9, alisR: .6, bolaX: .55, kepalaX: 4, kepalaY: 6, kepalaZ: -7, badanZ: -3, lenganL: 3, lenganR: 3, gerak: 'geleng'}),
   menunjuk:  M(1.05, .45, .2, .65, .4, .05, .28, 0, {bolaX: .5, kepalaX: 3, kepalaY: -8, kepalaZ: 3, badanX: 3, lenganR: 10, gerak: 'ayun'}),
   menari:    M(.35, .9, .25, .95, .75, .13, .5, 0, {kepalaX: 3, kepalaY: -4, kepalaZ: 7, badanZ: 5, lenganL: 7, lenganR: 7, gerak: 'goyang'}),
   genit:     M(1, .4, .15, .95, .9, -.17, .25, 0, {mataL: 0, senyumL: 1, mataR: 1.05, senyumR: .2, alisL: -.45, alisR: .25, bolaX: .55, kepalaX: -4, kepalaY: -3, kepalaZ: -7, lenganR: 6, gerak: 'goyang'}),
@@ -94,7 +94,7 @@ const GESTUR = ['diam', 'dengar', 'pikir', 'bicara', 'lambai', 'tepuk', 'hormat'
   'doa', 'tunjuk', 'hati', 'buka', 'tari', 'tutupmuka', 'mohon'];
 const GESTUR_MOOD = {
   sapa: 'lambai', hormat: 'hormat', berdoa: 'doa', tunduk: 'tunduk', menunjuk: 'tunjuk', menari: 'tari',
-  menghibur: 'tepuk', genit: 'hati', merajuk: 'tutupmuka', kedinginan: 'tutupmuka', kegerahan: 'buka', berbisik: 'buka',
+  menghibur: 'tepuk', genit: 'hati', merajuk: 'tutupmuka', kegerahan: 'buka',
 };
 function gesturBawaan(status, mood) {
   if (status === 'berbicara') return 'bicara';
@@ -110,6 +110,70 @@ const tataDari = t => {
   const o = t && typeof t === 'object' ? t : {};
   return {x: batas(angka(o.x, 0), -50, 50), y: batas(angka(o.y, 0), -50, 50), skala: batas(angka(o.skala, 1), .5, 2)};
 };
+
+// Pola kedip dan lirikan deterministik agar mata tetap hidup tanpa sensor.
+const TAU = Math.PI * 2;
+const halus = (a, b, x) => { const u = batas((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+function acak(seed) {
+  let s = seed >>> 0;
+  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+}
+// Kedip: tutup cepat, tahan singkat, buka perlahan; sesekali kedip ganda.
+function jadwalKedip() {
+  const r = acak(0x51f15e1d), events = [];
+  let t = 1.1 + r() * 1.2;
+  for (let i = 0; i < 16; i++) {
+    const speed = .86 + .3 * r();
+    events.push({t, speed, amp: .9 + .1 * r()});
+    let end = t + .34 * speed;
+    if (r() < .16) {
+      const speed2 = .9 + .22 * r();
+      const t2 = end + .09 + .1 * r();
+      events.push({t: t2, speed: speed2, amp: .52 + .3 * r()});
+      end = t2 + .34 * speed2;
+    }
+    t = end + 2 + 2.6 * r() + 2.4 * r();
+  }
+  return {events, total: t + 1.7};
+}
+const JADWAL_KEDIP = jadwalKedip();
+function kedipMataPada(tMs) {
+  const detik = (((tMs / 1000) % JADWAL_KEDIP.total) + JADWAL_KEDIP.total) % JADWAL_KEDIP.total;
+  let v = 0;
+  for (const e of JADWAL_KEDIP.events) {
+    const b = (detik - e.t) / e.speed;
+    if (b < 0 || b >= .34) continue;
+    const turun = halus(0, .085, b);
+    const naik = 1 - .9 * halus(.115, .255, b) - .1 * halus(.17, .34, b);
+    v = Math.max(v, e.amp * turun * batas(naik, 0, 1));
+  }
+  return batas(v, 0, 1);
+}
+// Lirikan pandangan pendek ke samping lalu kembali, dengan transisi saccade.
+function jadwalLirik() {
+  const r = acak(0x2c1b3d5f), events = [];
+  let t = .9, dari = {x: 0, y: 0}, lihatJauh = false;
+  for (let i = 0; i < 26; i++) {
+    lihatJauh = !lihatJauh || r() < .16;
+    const x = lihatJauh ? (r() < .5 ? -1 : 1) * (.18 + r() * .3) : (r() - .5) * .12;
+    const y = lihatJauh ? r() * .32 - .14 : (r() - .5) * .09;
+    const hold = lihatJauh ? .5 + .7 * r() : .9 + 1.9 * r();
+    const dur = .07 + .12 * Math.sqrt(Math.hypot(x - dari.x, y - dari.y));
+    events.push({t, x, y, dur, fx: dari.x, fy: dari.y});
+    dari = {x, y};
+    t += hold;
+  }
+  events.push({t, x: 0, y: 0, dur: .24, fx: dari.x, fy: dari.y});
+  return {events, total: t + 2.4};
+}
+const JADWAL_LIRIK = jadwalLirik();
+function lirikPada(tMs) {
+  const detik = (((tMs / 1000) % JADWAL_LIRIK.total) + JADWAL_LIRIK.total) % JADWAL_LIRIK.total;
+  let e = JADWAL_LIRIK.events[0];
+  for (const it of JADWAL_LIRIK.events) { if (it.t <= detik) e = it; else break; }
+  const a = halus(e.t, e.t + e.dur, detik);
+  return {x: e.fx + (e.x - e.fx) * a, y: e.fy + (e.y - e.fy) * a};
+}
 
 function normal(o = {}) {
   const sumber = o || {};
@@ -133,27 +197,74 @@ function targetDari(st) {
   const dengar = st.status === 'mendengarkan';
   const pikir = st.status === 'berpikir';
   const ngobrol = st.status === 'berbicara';
-  const kedip = !st.tenang && (((st.t + 900) % 4700) < 135);
+  const tenang = st.tenang;
+  const ms = st.t;
+  const os = (periode, fase = 0) => tenang ? 0 : Math.sin(ms * TAU / periode + fase);
+  const hidup = tenang ? 0 : tidur ? .42 : (pikir || dengar) ? .72 : 1;
+  const getar = r.gerak === 'getar' && !tenang;
+  const lompat = r.gerak === 'lompat' && !tenang;
+
+  const tutup = tenang ? 0 : kedipMataPada(ms);
   let mataL = tidur ? 0 : batas(angka(r.mataL, r.mata), 0, 1.2);
   let mataR = tidur ? 0 : batas(angka(r.mataR, r.mata), 0, 1.2);
   if (r.kedip > 0) mataL = 0;
   else if (r.kedip < 0) mataR = 0;
-  if (dengar) { mataL = Math.min(1.2, mataL * 1.05); mataR = Math.min(1.2, mataR * 1.05); }
+  if (dengar) { mataL = Math.min(1.2, mataL * 1.06); mataR = Math.min(1.2, mataR * 1.06); }
   if (pikir) { mataL *= .9; mataR *= .9; }
-  if (kedip && Math.min(mataL, mataR) > .55) { mataL = Math.min(mataL, .06); mataR = Math.min(mataR, .06); }
-  const buka = Math.max(r.buka * (ngobrol ? .35 : 1), ngobrol ? st.mulut : 0);
-  const tambahAlis = (pikir ? .15 : 0) + (dengar ? .08 : 0);
-  const alisL = batas(angka(r.alisL, r.alis) + tambahAlis, -1, 1);
-  const alisR = batas(angka(r.alisR, r.alis) + tambahAlis, -1, 1);
-  const senyumL = batas(angka(r.senyumL, r.senyum) * 1.15, 0, 1);
-  const senyumR = batas(angka(r.senyumR, r.senyum) * 1.15, 0, 1);
-  const bibir = r.bibir > 0 ? Math.min(1, r.bibir * 1.12) : Math.max(-2, r.bibir * 1.45);
+  if (tutup > 0) {
+    if (mataL > .25) mataL = Math.max(.02, mataL * (1 - tutup * .97));
+    if (mataR > .25) mataR = Math.max(.02, mataR * (1 - tutup * .97));
+  }
+  if (getar) {
+    const yg = Math.sin(ms * .083) * .02;
+    mataL = batas(mataL + yg, 0, 1.2);
+    mataR = batas(mataR - yg, 0, 1.2);
+  }
+
+  const alisTambah = (pikir ? .15 : 0) + (dengar ? .08 : 0);
+  let alisL = batas(angka(r.alisL, r.alis) + alisTambah, -1, 1);
+  let alisR = batas(angka(r.alisR, r.alis) + alisTambah, -1, 1);
+  if (ngobrol) {
+    const tegang = (st.mulut - .25) * .22;
+    alisL = batas(alisL - tegang, -1, 1);
+    alisR = batas(alisR - tegang, -1, 1);
+  }
+  if (getar) {
+    const ag = Math.sin(ms * .071) * .045;
+    alisL = batas(alisL + ag, -1, 1);
+    alisR = batas(alisR - ag, -1, 1);
+  }
+
+  let buka = Math.max(r.buka * (ngobrol ? .35 : 1), ngobrol ? st.mulut : 0);
+  if (getar) buka += Math.max(0, Math.sin(ms * .093)) * .025;
+
+  let bibir = r.bibir > 0 ? Math.min(1, r.bibir * 1.12) : Math.max(-2, r.bibir * 1.45);
+  if (ngobrol) bibir = batas(bibir + Math.sin(ms * .0073) * .05 * (st.mulut > .05 ? 1 : .35), -2, 1);
+  if (getar) bibir = batas(bibir + Math.sin(ms * .067) * .05, -2, 1);
+
+  const pipi = r.pipi > .4 && !tenang ? Math.min(1, r.pipi + Math.sin(ms * .0026 + 1.2) * .035) : r.pipi;
+  let senyumL = batas(angka(r.senyumL, r.senyum) * 1.15, 0, 1);
+  let senyumR = batas(angka(r.senyumR, r.senyum) * 1.15, 0, 1);
+  if (ngobrol) {
+    const s = st.mulut * .07;
+    senyumL = batas(senyumL + s, 0, 1);
+    senyumR = batas(senyumR + s, 0, 1);
+  }
+
   let ayunX = 0, ayunY = 0, ayunZ = 0;
-  if (!st.tenang) {
-    const ms = st.t;
+  let lirikX = 0, lirikY = 0;
+  if (!tenang) {
+    const sisa = 1 - .68 * batas(Math.hypot(st.ex, st.ey) * 1.2, 0, 1);
+    const lk = lirikPada(ms);
+    const skalaLirik = sisa * (pikir ? .45 : dengar ? .6 : tidur ? 0 : 1);
+    lirikX = lk.x * skalaLirik;
+    lirikY = lk.y * skalaLirik;
+    ayunX += Math.sin(ms * .0013 + .4) * .9 * hidup + lirikX * 2.2;
+    ayunY += Math.sin(ms * .0021 + .9) * .8 * hidup - lirikY * 1.5;
+    ayunZ += Math.sin(ms * .0011 + 1.7) * 1.1 * hidup + lirikX * 1.5;
     if (r.gerak === 'getar') {
       ayunX += Math.sin(ms * .046) * 2.4 + Math.sin(ms * .113) * 1.1;
-      ayunY += Math.sin(ms * .094) * 1.3;
+      ayunY += Math.sin(ms * .094) * 1.3 + Math.sin(ms * .127) * .6;
       ayunZ += Math.sin(ms * .051) * 1.8;
     } else if (r.gerak === 'lompat') {
       ayunY -= Math.abs(Math.sin(ms * Math.PI / 320)) * 4.5;
@@ -172,44 +283,173 @@ function targetDari(st) {
       ayunY += Math.sin(ms * .0042) * 1.6;
       ayunZ += Math.sin(ms * .0021) * 2.6;
     }
+    if (dengar) {
+      ayunX += Math.sin(ms * .0017 + .3) * 1.2;
+      ayunY += Math.sin(ms * .0034 + .1) * 2.1;
+      ayunZ += Math.sin(ms * .0015) * .8;
+    } else if (pikir) {
+      ayunX += Math.sin(ms * .0019 + .5) * 1.0;
+      ayunZ += Math.sin(ms * .0016 + .4) * 1.0;
+    } else if (ngobrol) {
+      ayunX += Math.sin(ms * .0062 + 1.2) * 1.5;
+      ayunY += -st.mulut * 2.2 + Math.sin(ms * .012) * .7;
+      ayunZ += Math.sin(ms * .0052) * 1.3;
+    }
+    if (tidur) ayunY += Math.sin(ms * .0011 + .3) * 1.6;
   }
-  const napas = st.tenang ? .35 : .5 + Math.sin(st.t * .0021) * .45;
+
+  const lajuNapas = tidur ? .00115 : dengar ? .0017 : pikir ? .0015 : ngobrol ? .0022 : .00195;
+  const napas = tenang ? .35 : batas(.5 + Math.sin(ms * lajuNapas + .4) * .42 + Math.sin(ms * lajuNapas * .37) * .06, 0, 1);
+
   let lenganL = angka(r.lenganL, -5), lenganR = angka(r.lenganR, -5);
-  let gKepalaX = 0, gKepalaY = 0, gKepalaZ = 0, gBadanX = 0, gBadanZ = 0;
-  const sac = st.tenang ? 0 : Math.sin(st.t * .006);
-  const sac2 = st.tenang ? 0 : Math.sin(st.t * .009);
+  let gKepalaX = 0, gKepalaY = 0, gKepalaZ = 0, gBadanX = 0, gBadanY = 0, gBadanZ = 0;
   const g = st.gestur;
-  if (g === 'lambai') { lenganR = 9 + sac2; gKepalaX += 3; }
-  else if (g === 'dengar') { gKepalaZ += 3; gKepalaX += 2; }
-  else if (g === 'pikir') { gKepalaX -= 4; gKepalaZ += 3; lenganL = Math.max(lenganL, 4); }
-  else if (g === 'bicara') { lenganL = -3 + sac * 3; lenganR = 2 - sac * 3; gKepalaX += 1 + sac2; }
-  else if (g === 'tepuk') { lenganL = 3 + sac2 * 4; lenganR = 3 - sac2 * 4; gKepalaX += 2; }
-  else if (g === 'hormat') { lenganR = 9; gKepalaX += 6 + (st.tenang ? 0 : Math.sin(st.t * .012)); }
-  else if (g === 'tunduk') { gKepalaX += 13; gBadanX += 3; lenganL = -8; lenganR = -8; }
-  else if (g === 'doa') { gKepalaX += 8; lenganL = 4; lenganR = 4; }
-  else if (g === 'tunjuk') { lenganR = 9.5 + sac * .8; gKepalaY -= 3; gKepalaX += 2; }
-  else if (g === 'hati') { lenganL = 6; lenganR = 6; gKepalaZ += 5; gKepalaX += 3; }
-  else if (g === 'buka') { lenganL = 9; lenganR = 9; gKepalaX -= 3; }
-  else if (g === 'tari') { lenganL = 5 + sac2 * 4; lenganR = 5 - sac2 * 4; gBadanZ += sac * 4; gKepalaZ += sac2 * 5; }
-  else if (g === 'tutupmuka') { lenganL = 8; lenganR = 8; gKepalaX += 7; }
-  else if (g === 'mohon') { lenganL = 4; lenganR = 4; gKepalaX += 6; gKepalaZ += 3; }
+  if (g === 'lambai') {
+    lenganR = 6.6 + 3.3 * os(620);
+    lenganL = -4.5 + os(2800, .5) * .5;
+    gKepalaX += 2.4 + os(1240, .3) * .8;
+    gKepalaY += -1.2;
+    gKepalaZ += -3.2 + os(620, .4) * 1.7;
+    gBadanZ += -1.3 + os(620, .1) * 1.0;
+    gBadanX += 1.0;
+  } else if (g === 'dengar') {
+    lenganL = Math.max(lenganL, -2) + 1.0 + os(4300, .4) * .8;
+    lenganR = Math.max(lenganR, -2) + 1.4 + os(4100) * .9;
+    gKepalaX += 1.6 + os(3600, .2) * 1.2;
+    gKepalaY += os(2900) * 2.2;
+    gKepalaZ += 3.4;
+    gBadanZ += .8;
+  } else if (g === 'pikir') {
+    lenganL = 4.4 + os(2300, .2) * 1.4;
+    lenganR = Math.min(lenganR, -2) + .8;
+    gKepalaX += -4 + os(3100, .4) * 1.0;
+    gKepalaY += -1.4 + os(2600) * .6;
+    gKepalaZ += 3.4 + os(2300) * 1.1;
+  } else if (g === 'bicara') {
+    const ombak = os(860, .3);
+    const dorong = ngobrol ? st.mulut * 1.4 : 0;
+    lenganL = 2.2 + 3.2 * ombak + dorong;
+    lenganR = 2.2 - 3.2 * ombak + dorong;
+    gKepalaX += 1 + os(1700, .5) * 1.3 + (ngobrol ? st.mulut * .6 : 0);
+    gKepalaY += ngobrol ? -st.mulut * 1.8 : 0;
+    gKepalaZ += os(2300, .1) * 2.2;
+    gBadanX += os(1700) * .7;
+  } else if (g === 'tepuk') {
+    const pukul = 5.2 + 4.2 * os(390);
+    lenganL = pukul; lenganR = pukul;
+    const lompatan = tenang ? 0 : Math.abs(Math.sin(ms * TAU / 780));
+    gKepalaX += 1.6 + lompatan * .8;
+    gKepalaY += -lompatan * 1.2;
+    gKepalaZ += os(780, .3) * 1.6;
+    gBadanX += 1 + lompatan * .8;
+    gBadanY += lompatan * 1.6;
+  } else if (g === 'hormat') {
+    lenganR = 9.2 + os(1800, .2) * .35;
+    lenganL = -6 + os(4200) * .4;
+    gKepalaX += 2.5;
+    gKepalaY += 7.5 + os(1500, .4) * 1.4;
+    gKepalaZ += -.8;
+    gBadanY += 1.4;
+  } else if (g === 'tunduk') {
+    gKepalaX += 1.5;
+    gKepalaY += 18 + os(3600) * .8;
+    gKepalaZ += 1.2;
+    gBadanY += 3.2;
+    lenganL = -8.4 + os(3600) * .35;
+    lenganR = -8.4 + os(3900, .8) * .35;
+  } else if (g === 'doa') {
+    const se = os(2700);
+    lenganL = 4.2 + se * .6;
+    lenganR = 4.2 + se * .6;
+    gKepalaX += 1.2;
+    gKepalaY += 11 + os(5400, .2) * 1.0;
+    gKepalaZ += 1.6;
+    gBadanY += 1.8;
+  } else if (g === 'tunjuk') {
+    lenganR = 8.2 + 1.3 * os(1100) + .6 * os(3400, .5);
+    lenganL = -4.5 + os(3000, .4) * .5;
+    gKepalaX += 2 + os(2400) * .8;
+    gKepalaY += -2.4;
+    gKepalaZ += 1.5;
+    gBadanX += 1.2;
+  } else if (g === 'hati') {
+    const detak = tenang ? .5 : Math.pow(.5 + .5 * Math.sin(ms * TAU / 1000), 2);
+    lenganL = 4.8 + detak * 3.2;
+    lenganR = 4.8 + detak * 3.2;
+    gKepalaX += 1.2;
+    gKepalaY += -1.4;
+    gKepalaZ += 5 + os(1000, .2) * 1.4;
+    gBadanZ += 1.6;
+  } else if (g === 'buka') {
+    const bukaan = os(3600);
+    lenganL = 8.2 + bukaan * 1.5;
+    lenganR = 8.2 + bukaan * 1.5;
+    gKepalaX += -.8;
+    gKepalaY += -3 + os(7200, .3) * .8;
+    gKepalaZ += os(4600, .6) * 1.4;
+    gBadanX += -1.2;
+    gBadanZ += os(4600, .6) * 2.0;
+  } else if (g === 'tari') {
+    const ayun2 = os(1250);
+    lenganL = 5.2 + 4.3 * ayun2;
+    lenganR = 5.2 - 4.3 * ayun2;
+    gKepalaX += os(2500, .9) * 2.2;
+    gKepalaY += os(1250) * 1.4;
+    gKepalaZ += os(1250, .5) * 5.2;
+    gBadanX += os(1250, .3) * 1.6;
+    gBadanZ += os(2500, .2) * 4.2;
+  } else if (g === 'tutupmuka') {
+    const malu = os(620);
+    lenganL = 8.4 + malu * .9;
+    lenganR = 8.4 - malu * .9;
+    gKepalaX += 1.2;
+    gKepalaY += 8 + os(3100, .2) * 1.2;
+    gKepalaZ += os(2700, .6) * 2.2;
+    gBadanX += -1.2;
+    gBadanY += 1.2;
+  } else if (g === 'mohon') {
+    const getarr = os(420, .3) * .35 + os(1800) * .45;
+    lenganL = 4.6 + getarr;
+    lenganR = 4.6 - getarr * .8;
+    gKepalaX += 1.2;
+    gKepalaY += 8 + os(2600, .4) * 1.4;
+    gKepalaZ += 3.0;
+    gBadanY += 1.8;
+  }
+
+  const hidupArm = tenang ? 0 : tidur ? .3 : (pikir || dengar) ? .75 : 1;
+  lenganL += (Math.sin(ms * TAU / 2900 - .5) * .5 + Math.sin(ms * TAU / 5200 + .9) * .32) * hidupArm;
+  lenganR += (Math.sin(ms * TAU / 3200 + .7) * .5 + Math.sin(ms * TAU / 4700 - .2) * .32) * hidupArm;
+  if (lompat) {
+    const lomp = Math.abs(Math.sin(ms * Math.PI / 320)) * 2.1 * (g === 'diam' ? 1 : .5);
+    lenganL += lomp;
+    lenganR += lomp;
+  }
+  if (getar) {
+    const gem = (Math.sin(ms * .052) * .65 + Math.sin(ms * .117) * .32) * (g === 'diam' ? 1 : .35);
+    lenganL += gem;
+    lenganR -= gem;
+  }
+
+  const bolaX = st.ex * 1.05 + (pikir ? -.2 : 0) + (r.bolaX || 0) + lirikX;
+  const bolaY = -st.ey * .9 + (pikir ? .38 : 0) + (r.bolaY || 0) + lirikY;
   return {
-    ParamEyeLOpen: mataL,
-    ParamEyeROpen: mataR,
+    ParamEyeLOpen: batas(mataL, 0, 1.2),
+    ParamEyeROpen: batas(mataR, 0, 1.2),
     ParamEyeLSmile: senyumL,
     ParamEyeRSmile: senyumR,
     ParamBrowLForm: alisL,
     ParamBrowRForm: alisR,
     ParamMouthForm: bibir,
     ParamMouthOpenY: tidur ? 0 : batas(buka, 0, 1),
-    ParamCheek: batas(-r.pipi, -1, 0),
+    ParamCheek: batas(-pipi, -1, 0),
     ParamAngleX: batas(st.ex * 24 + (pikir ? -5 : dengar ? 4 : 0) + (r.kepalaX || 0) + ayunX + gKepalaX, -30, 30),
     ParamAngleY: batas(-st.ey * 20 + (pikir ? -5 : dengar ? 3 : 0) + (r.kepalaY || 0) + ayunY + gKepalaY, -30, 30),
     ParamAngleZ: batas(r.miring * 120 - st.ex * 4 + (dengar ? 4 : 0) + (r.kepalaZ || 0) + ayunZ + gKepalaZ, -30, 30),
-    ParamEyeBallX: batas(st.ex * 1.05 + (pikir ? -.2 : 0) + (r.bolaX || 0), -1, 1),
-    ParamEyeBallY: batas(-st.ey * .9 + (pikir ? .38 : 0) + (r.bolaY || 0), -1, 1),
+    ParamEyeBallX: batas(bolaX, -1, 1),
+    ParamEyeBallY: batas(bolaY, -1, 1),
     ParamBodyAngleX: batas(st.ex * 7 + (r.badanX || 0) + ayunX * .45 + gBadanX, -10, 10),
-    ParamBodyAngleY: batas(-st.ey * 5 + (r.badanY || 0) + ayunY * .55, -10, 10),
+    ParamBodyAngleY: batas(-st.ey * 5 + (r.badanY || 0) + ayunY * .55 + gBadanY, -10, 10),
     ParamBodyAngleZ: batas(r.miring * 60 + (pikir ? 1.5 : 0) + (r.badanZ || 0) + ayunZ * .65 + gBadanZ, -10, 10),
     ParamArmLA: batas(lenganL, -10, 10),
     ParamArmRA: batas(lenganR, -10, 10),
@@ -305,6 +545,17 @@ function kenaDi(x, y, w, h, ex = 0, ey = 0, ukuran = null) {
   return null;
 }
 
+function tarikDari(zona, dx, dy) {
+  const x = batas(angka(dx, 0), -1, 1), y = batas(angka(dy, 0), -1, 1);
+  if (zona === 'kepala' || zona === 'pita' || zona === 'pipi') {
+    return {bagian: 'kepala', k: {x: x * 14, y: -y * 12, putar: x * 15}, b: {x: 0, y: 0, putar: 0}};
+  }
+  if (zona === 'wajah' || zona === 'hidung' || zona === 'bahu' || zona === 'kaki') {
+    return {bagian: 'badan', k: {x: x * 3, y: -y * 3, putar: x * 3}, b: {x: x * 7, y: -y * 6, putar: x * 9}};
+  }
+  return {bagian: null, k: {x: 0, y: 0, putar: 0}, b: {x: 0, y: 0, putar: 0}};
+}
+
 export async function muatHiyori() {
   if (typeof document === 'undefined' || typeof window === 'undefined') throw new Error('Hiyori butuh browser');
   await muatPustaka();
@@ -341,25 +592,52 @@ export async function muatHiyori() {
   const set = (id, v) => { try { inti.setParameterValueById(id, v); } catch {} };
   const awal = normal({});
   let target = targetDari(awal), kini = {...target};
+  // Parameter di luar pose (rambut/rok hasil fisika) dibekukan saat mode tenang
+  // agar tidak ada sisa ayunan setelah karakter dilepas.
+  const beku = [];
+  try {
+    const ids = inti.getModel().parameters.ids;
+    for (let i = 0; i < ids.length; i++) if (!(ids[i] in target)) beku.push([ids[i], inti.getParameterDefaultValue(i)]);
+  } catch {}
   let terakhirPar = 0, lebar = wAwal, tinggi = hAwal, mati = false, tataKini = tataDari(null);
-  let terakhirT = null, terakhirWaktu = 0;
+  let terakhirT = null, terakhirWaktu = 0, reaksi = null;
+  let pegangan = null, tarikAwal = null, tarikZona = null, tenangKini = true;
+  const tarikK = {x: 0, y: 0, putar: 0}, tujuK = {x: 0, y: 0, putar: 0};
+  const tarikB = {x: 0, y: 0, putar: 0}, tujuB = {x: 0, y: 0, putar: 0};
+  const nolTarik = (a, b) => { a.x = 0; a.y = 0; a.putar = 0; if (b) { b.x = 0; b.y = 0; b.putar = 0; } };
+  const geserTarik = (kini, tuju, laju) => { for (const k of ['x', 'y', 'putar']) kini[k] += (tuju[k] - kini[k]) * laju; };
 
-  model.internalModel.on('beforeModelUpdate', () => {
+  // Diterapkan sebelum simpan parameter agar fisika rambut/rok/pita mengikuti
+  // gerak kepala dan badan buatan kita.
+  model.internalModel.on('afterMotionUpdate', () => {
     if (mati) return;
     const now = performance.now();
     const dt = terakhirPar ? Math.min(.1, Math.max(0, (now - terakhirPar) / 1000)) : .016;
     terakhirPar = now;
-    const k = 1 - Math.exp(-dt * 11);
+    const aktif = tenangKini ? 1 : 1 - Math.exp(-dt * 18);
+    const balik = tenangKini ? 1 : 1 - Math.exp(-dt * 5.5);
+    geserTarik(tarikK, tujuK, tarikZona === 'kepala' || tarikZona === 'badan' ? aktif : balik);
+    geserTarik(tarikB, tujuB, tarikZona === 'badan' ? aktif : balik);
     for (const id in target) {
+      const k = 1 - Math.exp(-dt * (GAYA_PARAM[id] || 10));
       const nilai = kini[id] + (target[id] - kini[id]) * k;
       kini[id] = nilai;
       set(id, nilai);
     }
   });
+  // Ditegakkan lagi setelah fisika agar offset napas/kedip bawaan pustaka tidak
+  // menimpa pose; parameter rambut/rok dibiarkan mengikuti hasil fisika.
+  model.internalModel.on('beforeModelUpdate', () => {
+    if (mati) return;
+    for (const id in kini) set(id, kini[id]);
+    if (tenangKini) for (const [id, v] of beku) set(id, v);
+  });
 
   function hentikan() {
     if (mati) return;
     mati = true;
+    pegangan = null; tarikAwal = null; tarikZona = null; reaksi = null;
+    nolTarik(tarikK, tarikB); nolTarik(tujuK, tujuB);
     try {
       const gl = app?.renderer?.gl;
       app?.destroy?.(true, {children: true, texture: true, baseTexture: true});
@@ -387,7 +665,27 @@ export async function muatHiyori() {
       model.scale.set(k.s);
       model.position.set(k.cx, k.cy);
       target = targetDari(st);
-      const dt = st.tenang ? 0 : Math.max(0, Math.min(50, terakhirT === null ? 16.7 : st.t - terakhirT));
+      tenangKini = st.tenang;
+      const tambah = (id, d, lo = -30, hi = 30) => { target[id] = batas(target[id] + d, lo, hi); };
+      if (tarikK.x) { tambah('ParamAngleX', tarikK.x); tambah('ParamBodyAngleX', tarikK.x * .22, -10, 10); }
+      if (tarikK.y) { tambah('ParamAngleY', tarikK.y); tambah('ParamBodyAngleY', -tarikK.y * .14, -10, 10); }
+      if (tarikK.putar) { tambah('ParamAngleZ', tarikK.putar); tambah('ParamBodyAngleZ', tarikK.putar * .25, -10, 10); }
+      if (tarikB.x) { tambah('ParamBodyAngleX', tarikB.x, -10, 10); tambah('ParamAngleX', tarikB.x * .5); }
+      if (tarikB.y) { tambah('ParamBodyAngleY', tarikB.y, -10, 10); tambah('ParamAngleY', tarikB.y * .5); }
+      if (tarikB.putar) { tambah('ParamBodyAngleZ', tarikB.putar, -10, 10); tambah('ParamAngleZ', tarikB.putar * .5); }
+      if (pegangan?.zona === 'pipi') target.ParamCheek = batas(target.ParamCheek - .45, -1, 0);
+      if (reaksi) {
+        const e = (performance.now() - reaksi.mulai) / 1000;
+        if (e >= 0 && e < 1.15) {
+          const angkat = Math.exp(-e * 1.7) * (1 - Math.exp(-e * 22));
+          const goyang = Math.sin(e * 15) * Math.exp(-e * 2.6);
+          const id = reaksi.sisi > 0 ? 'ParamArmLA' : 'ParamArmRA';
+          target[id] = batas(target[id] + angkat * 4.2 + goyang * 1.6, -10, 10);
+        } else reaksi = null;
+      }
+      // Waktu gerak tetap dibekukan saat mode tenang, tetapi fisika tetap diberi
+      // delta nyata agar rambut/rok kembali diam setelah karakter dilepas.
+      const dt = Math.max(0, Math.min(50, terakhirT === null ? 16.7 : st.t - terakhirT));
       if (!st.tenang) terakhirWaktu = st.t;
       terakhirT = st.t;
       try { model.internalModel.update(dt, terakhirWaktu); } catch {}
@@ -396,8 +694,50 @@ export async function muatHiyori() {
     kena(x, y, w, h, ex, ey) {
       return kenaDi(x, y, Math.max(1, w || lebar), Math.max(1, h || tinggi), ex, ey, {W, H, tata: tataKini});
     },
-    pegang(hit, x, y) {},
-    lepas() {},
+    pegang(hit, x, y) {
+      if (!hit) return;
+      if (hit.zona !== 'tangan') {
+        const sama = pegangan && pegangan.zona === hit.zona && (pegangan.sisi ?? 0) === (hit.sisi ?? 0);
+        if (!sama) tarikAwal = {x, y};
+        pegangan = {...hit, x, y};
+        const dx = batas((x - tarikAwal.x) / Math.max(80, lebar * .28), -1, 1);
+        const dy = batas((y - tarikAwal.y) / Math.max(80, tinggi * .28), -1, 1);
+        const t = tarikDari(hit.zona, dx, dy);
+        tarikZona = t.bagian;
+        tujuK.x = t.k.x; tujuK.y = t.k.y; tujuK.putar = t.k.putar;
+        tujuB.x = t.b.x; tujuB.y = t.b.y; tujuB.putar = t.b.putar;
+        if (!t.bagian) nolTarik(tujuK, tujuB);
+        return;
+      }
+      if (!hit.sisi) return;
+      const now = performance.now();
+      if (reaksi && reaksi.sisi === hit.sisi && now - reaksi.mulai < 160) return;
+      reaksi = {sisi: hit.sisi, mulai: now};
+    },
+    lepas() {
+      reaksi = null;
+      pegangan = null; tarikAwal = null; tarikZona = null;
+      nolTarik(tujuK, tujuB);
+    },
     hentikan,
   };
 }
+
+export function poseHiyori(o = {}) {
+  return targetDari(normal(o));
+}
+
+// Kecepatan respons tiap parameter (1/detik): mulut dan mata mengikuti cepat,
+// kepala lebih tenang, badan dan lengan lebih lembut agar transisi halus.
+const GAYA_PARAM = {
+  ParamMouthOpenY: 26,
+  ParamEyeLOpen: 22, ParamEyeROpen: 22,
+  ParamEyeLSmile: 18, ParamEyeRSmile: 18,
+  ParamEyeBallX: 18, ParamEyeBallY: 18,
+  ParamBrowLForm: 14, ParamBrowRForm: 14,
+  ParamMouthForm: 15, ParamCheek: 12,
+  ParamAngleX: 10, ParamAngleY: 10, ParamAngleZ: 10,
+  ParamBodyAngleX: 7.5, ParamBodyAngleY: 7.5, ParamBodyAngleZ: 7.5,
+  ParamArmLA: 11, ParamArmRA: 11,
+  ParamBreath: 5,
+};

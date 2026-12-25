@@ -1,0 +1,13 @@
+{
+  "name": "ringly-desktop-shell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shell desktop tipis opsional untuk jendela karakter transparan Ringly. Bukan bagian dari aplikasi web.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

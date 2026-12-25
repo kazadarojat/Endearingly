@@ -4,6 +4,18 @@
 import {buatPengamatan, buatPelacakVisual, MASA_BERLAKU, segar} from './pengamatan.js';
 import {analisisSuara} from './suara.js';
 
+export const AMBANG_BARGE_IN = 0.09;
+export const DURASI_BARGE_IN = 0.35;
+
+// Barge-in hanya mendeteksi suara saat Ringly bicara pada mode 'henti' dengan echo cancellation.
+export function bargeInDideteksi({rms = 0, mode = 'antre', talking = false, aec = false, akumulasi = 0, dt = 0.02} = {}) {
+  if (!talking || mode !== 'henti') return {akumulasi: 0, sela: false, aecKurang: false};
+  if (!aec) return {akumulasi: 0, sela: false, aecKurang: true};
+  const langkah = Math.max(0, dt);
+  const naik = rms > AMBANG_BARGE_IN ? akumulasi + langkah : Math.max(0, akumulasi - langkah * .5);
+  return {akumulasi: naik >= DURASI_BARGE_IN ? 0 : naik, sela: naik >= DURASI_BARGE_IN, aecKurang: false};
+}
+
 export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () => {}, saatStatus = () => {},
   imporEyes = null, daftarKenalan = () => []}) {
   let stream = null, modul = null, detektor = null, melihat = false, hasilAkhir = null;
@@ -142,9 +154,14 @@ export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () 
 
 export function buatMikrofon({state: S, el, boleh, catat, dengar, berubah = () => {}, note = () => {},
   stt = null, recognition = null, mediaDevices = null, AudioContext: AudioCtx = null,
-  analisis = analisisSuara, masaSuara = MASA_BERLAKU.mikrofon, sekarang = () => Date.now()}) {
+  analisis = analisisSuara, masaSuara = MASA_BERLAKU.mikrofon, sekarang = () => Date.now(),
+  modeBargeIn = null, saatBargeIn = () => {}, aec = false, luar = null}) {
   let rec = null, rekam = null, meter = null, sementara = null, ucapan = 0;
   let transcribing = false, generasi = 0, siapCtl = null, timerLanjut = null;
+  let pttRekam = null, pttRecAktif = false;
+  let mulaiJanji = null, mulaiGen = -1;
+  let aecTersedia = aec === true, catatanAec = false;
+  const modeSela = () => typeof modeBargeIn === 'function' ? modeBargeIn() : (modeBargeIn || 'antre');
   const nav = mediaDevices || (typeof navigator !== 'undefined' ? navigator.mediaDevices : null);
   const CtxAudio = AudioCtx || (typeof AudioContext !== 'undefined' ? AudioContext : null);
 
@@ -207,10 +224,12 @@ export function buatMikrofon({state: S, el, boleh, catat, dengar, berubah = () =
     try { rec.start(); } catch {}
   }
 
-  function mulaiLocal(m, g) {
-    let jeda = 0, terakhir = 0;
+  function mulaiLocal(m, g, {pratinjau = true} = {}) {
+    let jeda = 0, terakhir = 0, selaAkumulasi = 0;
+    let pttAktif = false, pttChunks = [];
     ucapan = 0;
-    const potong = m.pemotong(async samples => {
+    catatanAec = false;
+    const proses = async samples => {
       if (g !== generasi || !boleh('mikrofon')) return;
       S.transcribing = transcribing = true;
       ucapan++;
@@ -250,16 +269,70 @@ export function buatMikrofon({state: S, el, boleh, catat, dengar, berubah = () =
         el('heard').textContent = '';
         note('STT: ' + e.message);
       }
-    });
+    };
+    const potong = m.pemotong(proses);
+    const pttMulai = () => {
+      if (pttAktif) return false;
+      if (g !== generasi || !boleh('mikrofon')) return false;
+      if (S.talking || S.busy || transcribing) return false;
+      pttAktif = true;
+      pttChunks = [];
+      S.pttAktif = true;
+      sementara?.abort(); sementara = null;
+      jeda = 0;
+      potong.ulang();
+      S.listening = true;
+      S.capturing = true;
+      return true;
+    };
+    const pttSelesai = async () => {
+      if (!pttAktif) return false;
+      pttAktif = false;
+      S.pttAktif = false;
+      const potongan = pttChunks;
+      pttChunks = [];
+      S.capturing = false;
+      let total = 0;
+      for (const p of potongan) total += p.length;
+      if (!potongan.length || total < 16000 * 0.2) {
+        note('Tahan bicara terlalu singkat; tahan tombol sedikit lebih lama.');
+        berubah();
+        return false;
+      }
+      const samples = new Float32Array(total);
+      let offset = 0;
+      for (const p of potongan) { samples.set(p, offset); offset += p.length; }
+      await proses(samples);
+      berubah();
+      return true;
+    };
     return Promise.resolve(m.mulaiRekam(data => {
       if (g !== generasi || !boleh('mikrofon')) return;
       const rms = Math.sqrt(data.reduce((a, v) => a + v * v, 0) / data.length);
       el('level').style.width = Math.min(100, rms * 600) + '%';
+      // tahan-untuk-bicara: semua potongan dikumpulkan utuh, VAD dan selaan dilewati
+      if (pttAktif) {
+        pttChunks.push(data.slice());
+        S.listening = true;
+        S.capturing = true;
+        return;
+      }
+      const deteksi = bargeInDideteksi({rms, mode: modeSela(), talking: !!(S.talking && !S.busy),
+        aec: aecTersedia, akumulasi: selaAkumulasi, dt: data.length / 16000});
+      selaAkumulasi = deteksi.akumulasi;
+      if (deteksi.aecKurang && !catatanAec) {
+        catatanAec = true;
+        note('Selaan nonaktif: browser tidak menyediakan echo cancellation; mikrofon tidak merekam saat Ringly bicara.');
+      }
+      if (deteksi.sela) {
+        potong.ulang(); sementara?.abort(); sementara = null; jeda = 0;
+        saatBargeIn();
+      }
       if (S.talking || S.busy || transcribing) { jeda = Date.now() + 500; potong.ulang(); sementara?.abort(); sementara = null; }
       if (Date.now() >= jeda) potong.masuk(data);
       S.listening = true;
       S.capturing = potong.menangkap;
-      if (S.capturing && !sementara && !transcribing && Date.now() - terakhir > 900) {
+      if (pratinjau && S.capturing && !sementara && !transcribing && Date.now() - terakhir > 900) {
         const id = ucapan, bagian = potong.sejauhIni();
         if (bagian.length < 16000 * 0.8) return;
         terakhir = Date.now();
@@ -275,7 +348,11 @@ export function buatMikrofon({state: S, el, boleh, catat, dengar, berubah = () =
         try { h?.ctx?.close?.(); } catch {}
         return;
       }
+      const rangkaian = h?.stream?.getAudioTracks?.()?.[0];
+      const setelan = rangkaian?.getSettings?.();
+      if (typeof setelan?.echoCancellation === 'boolean') aecTersedia = setelan.echoCancellation;
       rekam = h;
+      pttRekam = {mulai: pttMulai, selesai: pttSelesai};
     });
   }
 
@@ -303,6 +380,9 @@ export function buatMikrofon({state: S, el, boleh, catat, dengar, berubah = () =
     clearTimeout(timerLanjut); timerLanjut = null;
     try { rec?.abort?.(); } catch {}
     sementara?.abort(); sementara = null;
+    pttRekam = null;
+    pttRecAktif = false;
+    S.pttAktif = false;
     S.listening = false;
     S.capturing = false;
     S.transcribing = transcribing = false;
@@ -312,7 +392,7 @@ export function buatMikrofon({state: S, el, boleh, catat, dengar, berubah = () =
     berubah();
   }
 
-  async function mulai() {
+  async function mulaiInti() {
     if (!boleh('mikrofon')) {
       S.micError = 'izin';
       el('micstate').textContent = 'Mikrofon dimatikan oleh izin';
@@ -323,6 +403,7 @@ export function buatMikrofon({state: S, el, boleh, catat, dengar, berubah = () =
     const g = ++generasi;
     S.micError = null;
     let m = stt;
+    let pakaiLuarAsync = false;
     try {
       if (!m) {
         el('micstate').textContent = S.sttWait = 'Memuat pendengaran Ringly...';
@@ -330,6 +411,23 @@ export function buatMikrofon({state: S, el, boleh, catat, dengar, berubah = () =
         m = await import('/stt.js');
       }
       if (g !== generasi || !boleh('mikrofon')) return;
+      const pakaiLuar = !!(luar && luar.aktif?.());
+      if (luar?.dipilih?.() && !pakaiLuar) {
+        note('STT cloud tidak aktif: ' + (luar.alasan?.() || 'izin atau kunci belum lengkap') + '; memakai STT lokal/Edge.');
+      }
+      if (pakaiLuar) {
+        pakaiLuarAsync = true;
+        S.sttWait = null;
+        berubah();
+        const adapter = {
+          pemotong: m.pemotong, mulaiRekam: m.mulaiRekam,
+          tulisUcapan: (samples, signal) => luar.transkripsi(samples, signal),
+        };
+        await mulaiLocal(adapter, g, {pratinjau: false});
+        if (g !== generasi || !boleh('mikrofon')) return;
+        berubah();
+        return;
+      }
       siapCtl = new AbortController();
       const tersedia = await m.siap(undefined, siapCtl.signal);
       siapCtl = null;
@@ -344,19 +442,80 @@ export function buatMikrofon({state: S, el, boleh, catat, dengar, berubah = () =
       note('STT lokal belum jalan, pakai pendengaran Edge');
     } catch (e) {
       if (g !== generasi || !boleh('mikrofon')) return;
-      note('STT lokal gagal (' + e.message + '), pakai pendengaran Edge');
+      note((pakaiLuarAsync ? 'STT cloud gagal' : 'STT lokal gagal') + ' (' + e.message + '), pakai pendengaran Edge');
     }
     S.sttWait = null;
     if (g !== generasi || !boleh('mikrofon')) return;
     if (setupRecognition()) { startMeter(g); listen(); }
   }
 
+  function mulai() {
+    const jalankan = mulaiInti();
+    const gen = generasi;
+    const selesai = jalankan.finally(() => { if (mulaiJanji === selesai) mulaiJanji = null; });
+    mulaiJanji = selesai;
+    mulaiGen = gen;
+    return selesai;
+  }
+
+  async function pastikanSiap() {
+    if (!boleh('mikrofon') || S.awake === false) return false;
+    if (pttRekam || rec || rekam || meter) return true;
+    if (S.talking || S.busy || S.transcribing) return false;
+    let target = (mulaiJanji && mulaiGen === generasi) ? mulaiJanji : mulai();
+    for (let putaran = 0; putaran < 3; putaran++) {
+      try { await target; } catch { return false; }
+      if (pttRekam || rec || rekam || meter) return true;
+      if (!boleh('mikrofon') || S.awake === false) return false;
+      if (mulaiJanji && mulaiGen === generasi && mulaiJanji !== target) { target = mulaiJanji; continue; }
+      return false;
+    }
+    return !!(pttRekam || rec || rekam || meter);
+  }
+
   function jedaBicara() {
     try { rec?.abort?.(); } catch {}
   }
 
+  function mulaiPTT() {
+    if (!boleh('mikrofon')) { note('Izin mikrofon mati.'); return false; }
+    if (S.awake === false) { note('Bangunkan Ringly dulu sebelum bicara.'); return false; }
+    if (S.talking || S.busy || S.transcribing || S.pttAktif) return false;
+    if (pttRekam) {
+      const ok = pttRekam.mulai();
+      if (ok) { S.pttAktif = true; berubah(); }
+      return ok;
+    }
+    if (rec && !pttRecAktif) {
+      pttRecAktif = true;
+      S.pttAktif = true;
+      try { rec.start(); } catch {}
+      berubah();
+      return true;
+    }
+    note('Mikrofon belum siap; tunggu sebentar lalu tahan lagi.');
+    return false;
+  }
+
+  async function selesaiPTT() {
+    if (pttRekam) {
+      const ok = await pttRekam.selesai();
+      S.pttAktif = false;
+      berubah();
+      return ok;
+    }
+    if (pttRecAktif) {
+      pttRecAktif = false;
+      S.pttAktif = false;
+      try { rec?.stop?.(); } catch {}
+      berubah();
+      return true;
+    }
+    return false;
+  }
+
   return {
-    mulai, setupRecognition, listen, jedaBicara, matikan, mulaiLocal, startMeter,
+    mulai, pastikanSiap, setupRecognition, listen, jedaBicara, matikan, mulaiLocal, startMeter, mulaiPTT, selesaiPTT,
     lanjutDengar: listen,
     get nama() { return 'mikrofon'; },
     get aktif() { return (!!rec || !!rekam || !!meter) && boleh('mikrofon'); },

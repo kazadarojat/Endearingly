@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id" data-mini="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ringly mini</title>
+<meta name="theme-color" content="#ff6aa8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/ikon/ringly-192.png">
+<style>
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+  body.solid{background:radial-gradient(circle at 50% 42%,#241b2e,#0d0a12 72%)}
+  #c{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;background:transparent}
+  #miniinfo{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);padding:2px 9px;border-radius:99px;background:rgba(12,9,17,.55);color:#ffd6e9;font:11px/1.4 system-ui,sans-serif;pointer-events:none;white-space:nowrap;z-index:3}
+  #minidrag{display:none;position:fixed;top:6px;left:50%;transform:translateX(-50%);padding:2px 12px;border-radius:99px;background:rgba(12,9,17,.65);color:#ffd6e9;font:12px/1.4 system-ui,sans-serif;cursor:move;-webkit-app-region:drag;z-index:4;user-select:none}
+  body.desktop #minidrag{display:block}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:.001ms !important;transition-duration:.001ms !important}}
+</style>
+</head>
+<body>
+<div id="miniinfo" aria-hidden="true">Ringly · karakter AI</div>
+<canvas id="c" role="img" aria-label="Karakter Ringly, karakter AI"></canvas>
+<script type="importmap">
+{"imports":{"three":"/vrm/core/three.module.min.js","three/addons/":"/vrm/core/jsm/","@pixiv/three-vrm":"/vrm/core/three-vrm.module.min.js"}}
+</script>
+<script type="module" src="/mini.js"></script>
+</body>
+</html>

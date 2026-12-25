@@ -10,6 +10,41 @@ const tataDari = t => {
   const o = t && typeof t === 'object' ? t : {};
   return {x: batas(angka(o.x, 0), -50, 50), y: batas(angka(o.y, 0), -50, 50), skala: batas(angka(o.skala, 1), .5, 2)};
 };
+export function normalisasiPutar(v) {
+  const n = angka(v, 0);
+  return ((n % 360) + 360) % 360;
+}
+
+const BATAS_ORBIT = Object.freeze({yaw: 180, pitchAtas: 50, pitchBawah: -20});
+export function orbitDari(o) {
+  const s = o && typeof o === 'object' ? o : {};
+  return {
+    yaw: batas(angka(s.yaw, 0), -BATAS_ORBIT.yaw, BATAS_ORBIT.yaw),
+    pitch: batas(angka(s.pitch, 0), BATAS_ORBIT.pitchBawah, BATAS_ORBIT.pitchAtas),
+  };
+}
+
+// Palet panggung dan pencahayaan khusus mode 3D; semuanya lokal dan tidak menambah izin.
+export const TEMA_PANGGUNG = Object.freeze({
+  malam: Object.freeze({nama: 'Malam', atas: '#0a0f20', tengah: '#131a33', bawah: '#080a15', halo: [126, 176, 255], halo2: [104, 82, 190], garis: [146, 184, 255], bintang: ['#d5e3ff', '#9ec4ff', '#c9b4ff'], rim: 0x9ec4ff}),
+  senja: Object.freeze({nama: 'Senja', atas: '#2a1526', tengah: '#4a2330', bawah: '#120a14', halo: [255, 166, 120], halo2: [190, 96, 140], garis: [255, 188, 150], bintang: ['#ffe6cf', '#ffb38a', '#e6a0ff'], rim: 0xffb38a}),
+  fajar: Object.freeze({nama: 'Fajar', atas: '#1d2b45', tengah: '#3d4f78', bawah: '#141a2b', halo: [255, 214, 170], halo2: [150, 170, 230], garis: [255, 220, 190], bintang: ['#fff3e0', '#ffd1a1', '#b8d8ff'], rim: 0xffe1bf}),
+  kabut: Object.freeze({nama: 'Kabut', atas: '#101d22', tengah: '#1e3438', bawah: '#0a1215', halo: [170, 225, 215], halo2: [90, 140, 150], garis: [186, 228, 222], bintang: ['#e3f5f0', '#a9ded2', '#c4d6e8'], rim: 0xa9ded2}),
+  studio: Object.freeze({nama: 'Studio', atas: '#1c1624', tengah: '#30263d', bawah: '#100c16', halo: [236, 204, 255], halo2: [180, 130, 210], garis: [230, 200, 250], bintang: ['#f6ecff', '#e4b8ff', '#ffc7dd'], rim: 0xf0d0ff}),
+});
+export const DAFTAR_TEMA = Object.freeze(Object.keys(TEMA_PANGGUNG).map(id => Object.freeze({id, nama: TEMA_PANGGUNG[id].nama})));
+export const PANGGUNG_BAWAAN = Object.freeze({tema: 'malam', cahaya: 100, kontras: 0, arah: 45, warna: '#ffffff', bayangan: true});
+export function panggungDari(o) {
+  const s = o && typeof o === 'object' ? o : {};
+  return {
+    tema: Object.hasOwn(TEMA_PANGGUNG, s.tema) ? s.tema : 'malam',
+    cahaya: batas(angka(s.cahaya, 100), 50, 150),
+    kontras: batas(angka(s.kontras, 0), -60, 60),
+    arah: batas(angka(s.arah, 45), -180, 180),
+    warna: typeof s.warna === 'string' && /^#[0-9a-f]{6}$/i.test(s.warna.trim()) ? s.warna.trim().toLowerCase() : '#ffffff',
+    bayangan: s.bayangan !== false,
+  };
+}
 
 const R = (happy, relaxed, angry, sad, surprised, lain = {}) =>
   ({happy, relaxed, angry, sad, surprised, ...lain});
@@ -109,6 +144,28 @@ function gesturBawaan(status, mood) {
   return 'diam';
 }
 
+function visemeNormal(v) {
+  if (!v || typeof v !== 'object') return null;
+  return {
+    vokal: ['a', 'i', 'u', 'e', 'o'].includes(v.vokal) ? v.vokal : null,
+    faktor: batas(angka(v.faktor, 1), 0, 1),
+    lebar: batas(angka(v.lebar, .5), 0, 1),
+    bulat: batas(angka(v.bulat, 0), 0, 1),
+    buka: batas(angka(v.buka, 0), 0, 1),
+  };
+}
+
+function vrmDariViseme(v) {
+  if (!v) return {ih: 0, ou: 0, ee: 0, oh: 0};
+  const buka = batas(angka(v.buka, 0), 0, 1);
+  if (v.vokal === 'i') return {ih: buka, ou: 0, ee: 0, oh: 0};
+  // e/o carry a fallback for models without the VRM 1.0 `ee`/`oh` presets.
+  if (v.vokal === 'e') return {ih: buka * .65, ou: 0, ee: buka * .85, oh: 0};
+  if (v.vokal === 'u') return {ih: 0, ou: buka, ee: 0, oh: 0};
+  if (v.vokal === 'o') return {ih: 0, ou: buka * .8, ee: 0, oh: buka * .8};
+  return {ih: 0, ou: 0, ee: 0, oh: 0};
+}
+
 function normal(o = {}) {
   const sumber = o || {};
   const mood = RASA[sumber.mood] ? sumber.mood : 'santai';
@@ -122,6 +179,7 @@ function normal(o = {}) {
     mulut: batas(angka(sumber.mulut, 0), 0, 1),
     gestur: GESTUR.includes(sumber.gestur) ? sumber.gestur : gesturBawaan(status, mood),
     tenang: !!sumber.tenang,
+    viseme: visemeNormal(sumber.viseme),
   };
 }
 
@@ -135,9 +193,13 @@ export function poseDari(sumber = {}, umurGestur = 0) {
   const pikir = st.status === 'berpikir';
   const ngobrol = st.status === 'berbicara';
   const tenang = st.tenang;
-  const kedip = !tenang && (((st.t + 900) % 4700) < 135);
+  const faseKedip = (st.t + 900) % 4700;
+  const kedipGanda = Math.floor((st.t + 900) / 4700) % 3 === 1 && faseKedip >= 330 && faseKedip < 425;
+  const kedip = !tenang && (faseKedip < 135 || kedipGanda);
 
-  const buka = tidur ? 0 : batas(Math.max((r.buka || 0) * (ngobrol ? .35 : 1), ngobrol ? st.mulut : 0), 0, 1);
+  const visemeAktif = ngobrol ? st.viseme : null;
+  const buka = tidur ? 0 : batas(Math.max((r.buka || 0) * (ngobrol ? .35 : 1), ngobrol ? st.mulut * (visemeAktif ? visemeAktif.faktor : 1) : 0), 0, 1);
+  const {ih, ou, ee, oh} = vrmDariViseme(visemeAktif);
   const tutup = batas(tidur ? 1 : (r.tutup || 0) + (kedip ? .9 : 0), 0, 1);
 
   let ayunX = 0, ayunY = 0, ayunZ = 0, naik = 0;
@@ -325,8 +387,14 @@ export function poseDari(sumber = {}, umurGestur = 0) {
     badanX += 4;
   }
 
-  const tatapX = batas(st.ex * .9 + (pikir ? -.25 : 0) + (r.bolaX || 0) * .45, -1.2, 1.2);
-  const tatapY = batas(-st.ey * .65 + (pikir ? .35 : 0) + (r.bolaY || 0) * .45, -1.2, 1.2);
+  let saccX = 0, saccY = 0;
+  if (!tenang) {
+    const ms = st.t;
+    saccX = Math.sin(ms * .00053 + 1.7) * .09 + Math.sin(ms * .00027) * .07;
+    saccY = Math.sin(ms * .00041 + .4) * .06 + Math.cos(ms * .00023) * .05;
+  }
+  const tatapX = batas(st.ex * .9 + (pikir ? -.25 : 0) + (r.bolaX || 0) * .45 + saccX, -1.2, 1.2);
+  const tatapY = batas(-st.ey * .65 + (pikir ? .35 : 0) + (r.bolaY || 0) * .45 + saccY, -1.2, 1.2);
 
   return {
     happy: batas(r.happy, 0, 1),
@@ -336,6 +404,10 @@ export function poseDari(sumber = {}, umurGestur = 0) {
     surprised: batas(r.surprised, 0, 1),
     blink: tutup,
     aa: buka,
+    ih,
+    ou,
+    ee: batas(ee, 0, 1),
+    oh: batas(oh, 0, 1),
     kepalaX: batas(kepalaX, -35, 35),
     kepalaY: batas(kepalaY, -35, 35),
     kepalaZ: batas(kepalaZ, -40, 40),
@@ -363,7 +435,7 @@ export function poseDari(sumber = {}, umurGestur = 0) {
 
 // Bingkai kamera untuk seluruh tubuh. tata memindahkan kamera sehingga karakter
 // bergeser di layar dan mendekat/menjauh sesuai skala.
-export function kamera3D(w, h, bingkai = null, tata = null) {
+export function kamera3D(w, h, bingkai = null, tata = null, orbit = null) {
   const t = tataDari(tata);
   const rasio = Math.max(.1, (w || 1) / Math.max(1, h || 1));
   const fov = 30;
@@ -379,9 +451,15 @@ export function kamera3D(w, h, bingkai = null, tata = null) {
   const lebarTampak = tinggiTampak * rasio;
   const tx = pusat.x - t.x / 100 * lebarTampak;
   const ty = pusat.y - t.y / 100 * tinggiTampak;
+  const ob = orbitDari(orbit);
+  const yaw = ob.yaw * D, pitch = ob.pitch * D;
   return {
     fov,
-    posisi: {x: tx, y: ty, z: pusat.z + dist},
+    posisi: {
+      x: tx + Math.sin(yaw) * Math.cos(pitch) * dist,
+      y: ty + Math.sin(pitch) * dist,
+      z: pusat.z + Math.cos(yaw) * Math.cos(pitch) * dist,
+    },
     target: {x: tx, y: ty, z: pusat.z},
     dist,
   };
@@ -424,37 +502,54 @@ export function kualitasBerikut(indeks, rataMs, maks = 3) {
   return angka(rataMs, 0) > 38 ? Math.min(Math.max(0, angka(maks, 3)), i + 1) : i;
 }
 
-function latar(g, w, h, d, tenang) {
+function latar(g, w, h, d, tenang, panggung = PANGGUNG_BAWAAN) {
+  const pg = panggungDari(panggung), tema = TEMA_PANGGUNG[pg.tema];
+  const terang = pg.cahaya / 100, kontras = batas(1 + pg.kontras / 100, .4, 1.6);
   const bg = g.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#0a0f20'); bg.addColorStop(.55, '#131a33'); bg.addColorStop(1, '#080a15');
+  bg.addColorStop(0, tema.atas); bg.addColorStop(.55, tema.tengah); bg.addColorStop(1, tema.bawah);
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  if (terang !== 1) {
+    g.fillStyle = terang > 1 ? `rgba(255,255,255,${batas((terang - 1) * .12, 0, .2)})` : `rgba(0,0,0,${batas((1 - terang) * .4, 0, .25)})`;
+    g.fillRect(0, 0, w, h);
+  }
   const halo = g.createRadialGradient(w / 2, h * .4, 10, w / 2, h * .46, Math.max(w, h) * .56);
-  halo.addColorStop(0, 'rgba(126,176,255,.18)'); halo.addColorStop(.5, 'rgba(104,82,190,.1)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+  halo.addColorStop(0, `rgba(${tema.halo.join(',')},${batas(.18 * terang * kontras, .02, .5)})`);
+  halo.addColorStop(.5, `rgba(${tema.halo2.join(',')},${batas(.1 * terang * kontras, .01, .4)})`);
+  halo.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = halo; g.fillRect(0, 0, w, h);
   const nor = Math.min(w, h);
   g.save();
   g.lineWidth = 1.5;
-  g.strokeStyle = 'rgba(146,184,255,.14)';
+  g.strokeStyle = `rgba(${tema.garis.join(',')},${batas(.14 * terang, .05, .24)})`;
   g.beginPath(); g.ellipse(w / 2, h * .78, nor * .34, nor * .09, 0, 0, 7); g.stroke();
-  g.strokeStyle = 'rgba(146,184,255,.07)';
+  g.strokeStyle = `rgba(${tema.garis.join(',')},${batas(.07 * terang, .03, .14)})`;
   g.beginPath(); g.ellipse(w / 2, h * .78, nor * .43, nor * .12, 0, 0, 7); g.stroke();
   for (let i = 0; i < 24; i++) {
     const x = w * ((i * .379 + .07) % 1) + (tenang ? 0 : Math.sin(d * .35 + i) * w * .012);
     const dasar = h * ((i * .617 + .11) % 1);
     const y = ((dasar - (tenang ? 0 : d * .008 * (1 + i % 3))) % h + h) % h;
-    const a = .1 + (i % 4) * .05, r = 2 + (i % 5) * 1.3;
+    const a = batas((.1 + (i % 4) * .05) * terang, .03, .3), r = 2 + (i % 5) * 1.3;
     g.globalAlpha = a;
     g.beginPath();
     if (i % 3 === 0) {
       const rr = r * 2.1;
       g.moveTo(x, y - rr); g.quadraticCurveTo(x, y, x + rr, y); g.quadraticCurveTo(x, y, x, y + rr);
       g.quadraticCurveTo(x, y, x - rr, y); g.quadraticCurveTo(x, y, x, y - rr); g.closePath();
-      g.fillStyle = '#d5e3ff';
-    } else { g.arc(x, y, r, 0, 7); g.fillStyle = i % 2 ? '#9ec4ff' : '#c9b4ff'; }
+      g.fillStyle = tema.bintang[0];
+    } else { g.arc(x, y, r, 0, 7); g.fillStyle = tema.bintang[i % 2 ? 1 : 2]; }
     g.fill();
   }
   g.globalAlpha = 1;
   g.restore();
+}
+
+function kanvasTigaD(cv) {
+  const k = document.createElement('canvas');
+  k.id = 'tigad';
+  k.setAttribute('aria-hidden', 'true');
+  k.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;display:none;background:transparent';
+  cv.after(k);
+  return k;
 }
 
 export async function muatTigaD() {
@@ -462,17 +557,16 @@ export async function muatTigaD() {
   const cv = document.getElementById('c');
   if (!cv) throw new Error('Kanvas utama tidak ditemukan');
 
-  const kanvas = document.createElement('canvas');
-  kanvas.id = 'tigad';
-  kanvas.setAttribute('aria-hidden', 'true');
-  kanvas.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;display:none;background:transparent';
-  cv.after(kanvas);
+  let kanvas = kanvasTigaD(cv);
 
   let THREE = null, GLTFLoader = null, VRMLoaderPlugin = null, VRMUtils = null;
   let renderer = null, scene = null, kamera = null, vrm = null, bingkai = null;
   let mati = false;
 
   function bersihkan() {
+    try { if (bayangan) { scene?.remove?.(bayangan); bayangan.geometry?.dispose?.(); bayangan.material?.map?.dispose?.(); bayangan.material?.dispose?.(); } } catch {}
+    bayangan = null;
+    cahayaUtama = cahayaIsi = cahayaRim = null;
     try { if (vrm && VRMUtils?.deepDispose) VRMUtils.deepDispose(vrm.scene); } catch {}
     try {
       if (renderer) {
@@ -485,8 +579,10 @@ export async function muatTigaD() {
     renderer = scene = kamera = vrm = null;
   }
 
-  let simpul, tulang, istirahat, lengan, tatap, em, namaAda;
-  let yDasar = 0;
+  let simpul, tulang, istirahat, lengan, tatap, em, namaAda, bayangan = null;
+  let cahayaUtama = null, cahayaIsi = null, cahayaRim = null;
+  let lebarBayangan = 0;
+  let yDasar = 0, rotasiDasar = 0;
   try {
     const [THREE_, {GLTFLoader: Loader}, {VRMLoaderPlugin: Plugin, VRMUtils: Utils}] = await Promise.all([
       import('three'),
@@ -494,7 +590,26 @@ export async function muatTigaD() {
       import('@pixiv/three-vrm'),
     ]);
     THREE = THREE_; GLTFLoader = Loader; VRMLoaderPlugin = Plugin; VRMUtils = Utils;
-    renderer = new THREE.WebGLRenderer({canvas: kanvas, alpha: true, antialias: true, powerPreference: 'high-performance'});
+    // konteks WebGL bisa gagal sementara saat GPU sibuk; coba ulang dengan setelan lebih ringan
+    let galatGL = null;
+    const opsiGL = [
+      {alpha: true, antialias: true, powerPreference: 'high-performance'},
+      {alpha: true, antialias: true, powerPreference: 'default'},
+      {alpha: true, antialias: false, powerPreference: 'default'},
+    ];
+    for (let a = 0; a < opsiGL.length && !renderer; a++) {
+      if (a > 0) {
+        try { kanvas.remove(); } catch {}
+        await new Promise(r => setTimeout(r, 120 * a));
+        kanvas = kanvasTigaD(cv);
+      }
+      try { renderer = new THREE.WebGLRenderer({canvas: kanvas, ...opsiGL[a]}); }
+      catch (e) { galatGL = e; }
+    }
+    if (!renderer) {
+      const pesanGL = String(galatGL?.message || '').replace(/\.+$/, '');
+      throw new Error('Konteks WebGL gagal dibuat untuk mode 3D' + (pesanGL ? ': ' + pesanGL : '') + '. Tutup tab lain atau muat ulang halaman, lalu coba lagi.');
+    }
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     scene = new THREE.Scene();
@@ -505,6 +620,10 @@ export async function muatTigaD() {
     scene.add(cahaya);
     const isi = new THREE.AmbientLight(0xffffff, .35);
     scene.add(isi);
+    const rim = new THREE.DirectionalLight(0x9ec4ff, 1.1);
+    rim.position.set(-.7, .8, -1).normalize();
+    scene.add(rim);
+    cahayaUtama = cahaya; cahayaIsi = isi; cahayaRim = rim;
 
     const pemuat = new GLTFLoader();
     pemuat.register(parser => new VRMLoaderPlugin(parser));
@@ -523,7 +642,27 @@ export async function muatTigaD() {
     const kotak = new THREE.Box3().setFromObject(vrm.scene);
     const ukuran = new THREE.Vector3(), pusat = new THREE.Vector3();
     kotak.getSize(ukuran); kotak.getCenter(pusat);
-    bingkai = {lebar: Math.max(.1, ukuran.x), tinggi: Math.max(.1, ukuran.y), pusat: {x: pusat.x, y: pusat.y, z: pusat.z}};
+    bingkai = {lebar: Math.max(.1, ukuran.x, ukuran.z), tinggi: Math.max(.1, ukuran.y), pusat: {x: pusat.x, y: pusat.y, z: pusat.z}};
+    rotasiDasar = vrm.scene.rotation.y;
+
+    lebarBayangan = Math.max(.6, bingkai.lebar * 1.5);
+    const kanvasBayangan = document.createElement('canvas');
+    kanvasBayangan.width = kanvasBayangan.height = 96;
+    const gb = kanvasBayangan.getContext?.('2d');
+    if (gb) {
+      const grad = gb.createRadialGradient(48, 48, 2, 48, 48, 46);
+      grad.addColorStop(0, 'rgba(0,0,0,.72)');
+      grad.addColorStop(.55, 'rgba(0,0,0,.32)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      gb.fillStyle = grad;
+      gb.fillRect(0, 0, 96, 96);
+    }
+    const teksturBayangan = new THREE.CanvasTexture(kanvasBayangan);
+    const bahanBayangan = new THREE.MeshBasicMaterial({map: teksturBayangan, transparent: true, opacity: .58, depthWrite: false});
+    bayangan = new THREE.Mesh(new THREE.PlaneGeometry(lebarBayangan, lebarBayangan * .58), bahanBayangan);
+    bayangan.rotation.x = -Math.PI / 2;
+    bayangan.position.set(pusat.x, kotak.min.y + .006, pusat.z);
+    scene.add(bayangan);
 
     const raw = n => { try { return vrm.humanoid?.getRawBoneNode?.(n) || null; } catch { return null; } };
     const norm = n => { try { return vrm.humanoid?.getNormalizedBoneNode?.(n) || null; } catch { return null; } };
@@ -562,7 +701,7 @@ export async function muatTigaD() {
 
     em = vrm.expressionManager || null;
     namaAda = {};
-    for (const n of ['happy', 'relaxed', 'angry', 'sad', 'surprised', 'blink', 'aa']) {
+    for (const n of ['happy', 'relaxed', 'angry', 'sad', 'surprised', 'blink', 'aa', 'ih', 'ou', 'ee', 'oh']) {
       try { namaAda[n] = !!(em?.getExpression ? em.getExpression(n) : em?.expressionMap?.[n]); } catch { namaAda[n] = false; }
     }
   } catch (e) {
@@ -574,6 +713,8 @@ export async function muatTigaD() {
   let target = poseDari(awal), kini = {...target};
   let lebar = Math.max(1, Math.round(cv.clientWidth || 1)), tinggi = Math.max(1, Math.round(cv.clientHeight || 1));
   let tataKini = tataDari(null);
+  let orbitKini = orbitDari(null), orbitTarget = orbitDari(null);
+  let sudutPutar = 0;
   let gesturKini = awal.gestur, gesturMulai = 0;
   let terakhirT = null, proyeksi = null;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -588,6 +729,7 @@ export async function muatTigaD() {
   const ikS = new THREE.Vector3(), ikT = new THREE.Vector3(), ikE = new THREE.Vector3();
   const ikD = new THREE.Vector3(), ikP = new THREE.Vector3(), ikV = new THREE.Vector3();
   const ikQ = new THREE.Quaternion(), ikQB = new THREE.Quaternion(), ikX = new THREE.Vector3(1, 0, 0);
+  const axisY = new THREE.Vector3(0, 1, 0);
   function aturTulang(nama, pitch, yaw, roll) {
     const b = tulang[nama];
     if (!b) return;
@@ -598,14 +740,14 @@ export async function muatTigaD() {
     const a = lengan && lengan[s2];
     if (!a) return;
     a.bahu.getWorldPosition(ikS);
-    ikT.set(ikS.x + tx * a.total, ikS.y + ty * a.total, ikS.z + tz * a.total);
+    ikT.set(tx * a.total, ty * a.total, tz * a.total).applyAxisAngle(axisY, sudutPutar).add(ikS);
     ikD.copy(ikT).sub(ikS);
     let dist = ikD.length();
     if (dist < 1e-5) { ikD.set(0, -1, 0); dist = 1e-5; } else ikD.divideScalar(dist);
     const minD = Math.max(.03, Math.abs(a.l1 - a.l2) + .02);
     dist = batas(dist, minD, a.total * .985);
     ikT.copy(ikS).addScaledVector(ikD, dist);
-    ikP.set(px, py, pz);
+    ikP.set(px, py, pz).applyAxisAngle(axisY, sudutPutar);
     ikP.addScaledVector(ikD, -ikP.dot(ikD));
     if (ikP.lengthSq() < 1e-6) {
       ikP.set(s2 === 'L' ? 1 : -1, -.5, 0);
@@ -648,7 +790,7 @@ export async function muatTigaD() {
   function aturKamera(lw, lh) {
     kamera.aspect = lw / lh;
     kamera.updateProjectionMatrix();
-    const k = kamera3D(lw, lh, bingkai, tataKini);
+    const k = kamera3D(lw, lh, bingkai, tataKini, orbitKini);
     kamera.position.set(k.posisi.x, k.posisi.y, k.posisi.z);
     kamera.lookAt(k.target.x, k.target.y, k.target.z);
     kamera.updateMatrixWorld(true);
@@ -684,7 +826,8 @@ export async function muatTigaD() {
     nama: '3d',
     gambar(g, w, h, o = {}) {
       const st = normal(o);
-      latar(g, w, h, st.tenang ? 0 : st.t / 1000, st.tenang);
+      const panggung = panggungDari(o.panggung);
+      latar(g, w, h, st.tenang ? 0 : st.t / 1000, st.tenang, panggung);
       if (mati || !renderer || !vrm || !scene || !kamera) return;
       if (typeof document !== 'undefined' && document.hidden) return;
       const lw = Math.max(1, Math.round(w)), lh = Math.max(1, Math.round(h));
@@ -697,6 +840,27 @@ export async function muatTigaD() {
       if (kanvas.style.display !== 'block') kanvas.style.display = 'block';
       kanvas.style.left = '0px'; kanvas.style.top = '0px';
       tataKini = tataDari(o.tata);
+      orbitTarget = orbitDari(o.orbit);
+      sudutPutar = normalisasiPutar(o.putar) * D;
+      vrm.scene.rotation.y = rotasiDasar + sudutPutar;
+
+      const terang = panggung.cahaya / 100, tema = TEMA_PANGGUNG[panggung.tema];
+      if (cahayaUtama) {
+        cahayaUtama.color.set(panggung.warna);
+        cahayaUtama.intensity = Math.PI * terang * batas(1 + Math.max(0, panggung.kontras) / 120, .7, 1.5);
+        const a = panggung.arah * D;
+        cahayaUtama.position.set(Math.sin(a) * Math.SQRT2, 1, Math.cos(a) * Math.SQRT2).normalize();
+      }
+      if (cahayaIsi) {
+        cahayaIsi.color.set(panggung.warna);
+        cahayaIsi.intensity = batas(.35 * terang * (1 - Math.max(0, panggung.kontras) / 300), .12, .7);
+      }
+      if (cahayaRim) {
+        cahayaRim.color.setHex(tema.rim);
+        cahayaRim.intensity = batas(1.1 * terang * batas(1 + panggung.kontras / 200, .6, 1.4), .4, 2.2);
+        const a = (panggung.arah - 45) * D, c = Math.cos(a), s = Math.sin(a);
+        cahayaRim.position.set(-.7 * c - s, .8, .7 * s - c).normalize();
+      }
 
       if (st.gestur !== gesturKini) { gesturKini = st.gestur; gesturMulai = st.t; }
       const umurGestur = Math.max(0, (st.t - gesturMulai) / 1000);
@@ -706,11 +870,22 @@ export async function muatTigaD() {
       const dt = st.tenang ? 0 : batas(deltaMs / 1000, 0, .05);
       if (st.tenang) {
         kini = {...target};
+        orbitKini = {...orbitTarget};
       } else {
         const k = 1 - Math.exp(-dt * 12);
         for (const nama in target) kini[nama] = campur(kini[nama] ?? target[nama], target[nama], k);
+        const ko = 1 - Math.exp(-dt * 10);
+        orbitKini = {yaw: campur(orbitKini.yaw, orbitTarget.yaw, ko), pitch: campur(orbitKini.pitch, orbitTarget.pitch, ko)};
       }
       vrm.scene.position.y = yDasar + kini.naik;
+      if (bayangan) {
+        bayangan.visible = panggung.bayangan;
+        if (panggung.bayangan) {
+          const naik = batas(kini.naik / .08, 0, 1);
+          bayangan.scale.setScalar(1 - naik * .12);
+          bayangan.material.opacity = .58 * (1 - naik * .45);
+        }
+      }
       aturKamera(lebar, tinggi);
       terapkanTulang(kini);
       tatap.position.set(kini.tatapX * .9, kini.tatapY * .6, 0);
@@ -723,6 +898,13 @@ export async function muatTigaD() {
       setEkspresi('surprised', kini.surprised);
       setEkspresi('blink', target.blink);
       setEkspresi('aa', target.aa);
+      // ee/oh are VRM 1.0 presets; fall back to ih/ou on models that lack them.
+      const pakaiEe = namaAda.ee && (target.ee || 0) > 0;
+      setEkspresi('ih', pakaiEe ? 0 : (target.ih || 0));
+      if (namaAda.ee) setEkspresi('ee', target.ee || 0);
+      const pakaiOh = namaAda.oh && (target.oh || 0) > 0;
+      setEkspresi('ou', pakaiOh ? 0 : (target.ou || 0));
+      if (namaAda.oh) setEkspresi('oh', target.oh || 0);
 
       try { vrm.update(dt); } catch {}
       try { renderer.render(scene, kamera); } catch {}
