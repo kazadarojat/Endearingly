@@ -72,6 +72,7 @@ export const jumlah = () => ({fakta: data?.fakta.length || 0, pesan: data?.riway
 export const riwayat = () => (data?.riwayat || []).slice(-12).map(({role, content}) => ({role, content}));
 export const keadaan = () => structuredClone(data);
 export const catatPesan = (role, content) => operasi('message', {role, content});
+export const cadangkan = () => operasi('backup');
 export const tambahFakta = (teks, sumber = 'manual') => operasi('fact_add', {teks, sumber});
 export const faktaInfo = () => (data?.faktaInfo || (data?.fakta || []).map(teks => ({teks, sumber: 'manual', waktu: 0}))).map(x => ({...x}));
 export const ubahFakta = (i, baru) => operasi('fact_edit', {lama: data.fakta[i], baru});

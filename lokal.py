@@ -282,9 +282,9 @@ class Store:
         return [self.agent_task_satu(db, r["id"]) for r in
                 db.execute("SELECT id FROM agent_tasks ORDER BY id DESC LIMIT ?", (limit,))]
 
-    def backup(self):
+    def backup(self, awalan="ringly"):
         folder = Path(self.path).parent / "backups"
-        base = "ringly-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
+        base = awalan + "-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
         name = base + ".sqlite3"
         try:
             folder.mkdir(parents=True, exist_ok=True)
@@ -299,7 +299,7 @@ class Store:
             finally:
                 dest.close()
                 source.close()
-            old = sorted(folder.glob("ringly-*.sqlite3"), key=lambda p: p.name)[:-MAX_BACKUP]
+            old = sorted(folder.glob(awalan + "-*.sqlite3"), key=lambda p: p.name)[:-MAX_BACKUP]
             for item in old:
                 try:
                     item.unlink(missing_ok=True)
@@ -319,6 +319,11 @@ class Store:
             result = live_agent.dispatch(op, args)
             with self.connect() as db:
                 return {"state": self.snapshot(db), "result": result}
+        if op == "backup":
+            # awalan terpisah supaya rotasi harian tidak menghapus cadangan sebelum reset
+            nama = self.backup("harian")
+            with self.connect() as db:
+                return {"state": self.snapshot(db), "result": {"cadangan": nama}}
         cadangan = self.backup() if op == "reset" else None
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")

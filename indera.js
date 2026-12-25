@@ -20,6 +20,7 @@ export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () 
   imporEyes = null, daftarKenalan = () => []}) {
   let stream = null, modul = null, detektor = null, melihat = false, hasilAkhir = null;
   let loopGambar = null, loopLihat = null, generasi = 0;
+  let lajuLihat = 150;
   const pelacak = buatPelacakVisual();
   const bolehKenali = () => boleh('kamera') && boleh('kenali');
   const hapusEmbedding = hasil => {
@@ -100,8 +101,14 @@ export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () 
     if (!loopGambar) loopGambar = setInterval(() => {
       if (modul && stream && boleh('kamera') && video.readyState >= 2) modul.gambar(kanvas, video, hasilAkhir);
     }, 50);
-    if (!loopLihat) loopLihat = setInterval(lihat, 150);
+    if (!loopLihat) loopLihat = setInterval(lihat, lajuLihat);
     return s;
+  }
+
+  // mode hemat: jarak antar pengamatan bisa diperlebar tanpa mematikan kamera
+  function setLaju(ms) {
+    lajuLihat = Math.max(100, Number(ms) || 150);
+    if (loopLihat) { clearInterval(loopLihat); loopLihat = setInterval(lihat, lajuLihat); }
   }
 
   async function muatPenglihatan() {
@@ -143,7 +150,7 @@ export function buatKamera({video, kanvas, state: S, boleh, saatPengamatan = () 
   }
 
   return {
-    mulai, muatPenglihatan, lihat, hentikan, hentikanPenglihatan, matikan, potret, lupakanWajah,
+    mulai, muatPenglihatan, setLaju, lihat, hentikan, hentikanPenglihatan, matikan, potret, lupakanWajah,
     get nama() { return 'kamera'; },
     get aktif() { return !!stream && boleh('kamera'); },
     get stream() { return stream; },

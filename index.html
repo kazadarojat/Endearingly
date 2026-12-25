@@ -977,7 +977,8 @@ function iteratorDaftar(daftar){
   return {async next(){ return i < daftar.length ? {done: false, value: daftar[i++]} : {done: true}; }};
 }
 // nada sedikit mengikuti suasana; perubahan besar membuat suara terdengar robot
-const NADA_SUASANA = {senang:[1.06,1.05], ketawa:[1.08,1.06], sapa:[1.03,1.04], sedih:[.92,.97], peluk:[.93,.98], ngantuk:[.9,.96]};
+const NADA_SUASANA = {senang:[1.06,1.05], ketawa:[1.08,1.06], sapa:[1.03,1.04], sedih:[.92,.97], peluk:[.93,.98], ngantuk:[.9,.96],
+  manja:[.95,1.09], malu:[.96,1.07], sayang:[.94,1.03], jahil:[1.07,1.07], penasaran:[1.01,1.05], ngambek:[1.02,.95], jaga:[.98,.95]};
 
 // memutar kalimat dari iterator dengan mesin suara yang dipilih; Supertonic jadi cadangannya
 async function ucapkan(iterator, emo, mine){
@@ -1570,6 +1571,7 @@ function tahan(nama, ada, lama, jeda){
   lagi[nama] = now + jeda;
   return true;
 }
+let teman = null;
 function react(p){
   const now = Date.now(), b = p.kotak;
   const namaDikenal = p.dikenal?.nama ? String(p.dikenal.nama).slice(0, 40) : '';
@@ -1599,6 +1601,9 @@ function react(p){
   } else tahan('kenal', false);
   const gerak = Array.isArray(p.gerak) ? p.gerak : [];
   const benda = Array.isArray(p.benda) ? p.benda : [];
+  const rupa = teman?.ekspresi(p.ekspresi?.label);
+  for (const k of ['senang', 'sedih', 'marah', 'kaget']) if (rupa?.kunci !== 'ekspresi:' + k) tahan('ekspresi:' + k, false);
+  if (rupa && tahan(rupa.kunci, true, 3000, 600000)) return saranProaktif(rupa.kunci, 'label ekspresi kamera (bisa salah)', rupa.teks);
   if (tahan('jempol', gerak.includes('jempol'), 700, 20000)) return saranProaktif('jempol', 'gestur jempol', 'Wih, jempol! Makasih ya.');
   if (tahan('peace', gerak.includes('peace'), 700, 20000)) return saranProaktif('peace', 'gestur peace', 'Peace juga! Hehe.');
   if (tahan('dadah', gerak.includes('tangan diangkat') || gerak.includes('telapak terbuka'), 900, 30000)) return saranProaktif('dadah', 'tangan diangkat', 'Hai juga! Aku lihat tanganmu.');
@@ -4349,6 +4354,7 @@ siapIndera = import('/indera.js').then(async m => {
       $('ulangkamera').hidden = true;
       perbaruiSiapKenalan();
       react(ringkasan);
+      teman?.kamera(hasil);
     },
     saatStatus: pesan => { $('seen').textContent = pesan; if (/gagal|macet/.test(pesan)) $('ulangkamera').hidden = false; }});
   mikrofon = m.buatMikrofon({state: S, el: $, boleh, catat, dengar: (t, obs) => dengarMikrofon(t, obs),
@@ -5283,6 +5289,12 @@ const statusMini = pesan => {
   const b = $('minitutup');
   if (b) b.hidden = !miniKendali?.aktif;
 };
+import('/teman.js').then(m => {
+  teman = m.pasang({S, $, cv, video, cari, sentuh: bereaksi, saran: saranProaktif,
+    lajuLihat: ms => siapIndera.then(() => kamera?.setLaju?.(ms)),
+    cadangkan: async () => ingatan && boleh('simpan') ? (await ingatan.cadangkan())?.cadangan : null,
+    gantiBusana: g => { gayaChibi = {...g}; localStorage.setItem('gaya', JSON.stringify(gayaChibi)); isiPanelGaya(); }});
+}).catch(e => note('Modul teman gagal dimuat: ' + e.message));
 import('/mini.js').then(m => {
   miniKendali = m.buatPengendaliMini({
     jendela: window, kanvas: cv, gaya: () => S.mode || 'chibi',
