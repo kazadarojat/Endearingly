@@ -150,10 +150,16 @@
   #mode button:hover{color:var(--teks);background:rgba(255,255,255,.05);border-color:transparent}
   #mode button.aktif{border-color:rgba(255,143,199,.45);background:linear-gradient(135deg,rgba(255,143,199,.25),rgba(255,106,168,.12));color:#fff}
   #mode button:disabled{opacity:.35;cursor:default}
-  #gaya{display:flex;flex-direction:column;gap:7px}
-  #gaya label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;font-size:12px}
-  #gaya label select{flex:1;width:auto;max-width:180px}
-  #gaya button{margin-top:4px;width:100%}
+  #gaya,#gayakaomoji{display:flex;flex-direction:column;gap:7px}
+  .karakter-jenis{display:flex;flex-direction:column;gap:7px;padding:9px;margin-bottom:9px;border:1px solid var(--garis);border-radius:10px}
+.karakter-baris{display:flex;gap:6px;margin-bottom:5px}
+.karakter-baris button{margin:0;padding:8px 9px;font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.karakter-baris button:first-child{flex:1;min-width:0}
+.karakter-baris button:nth-child(2){flex:none;width:auto}
+.karakter-baris button[aria-pressed="true"]{border-color:rgba(255,143,199,.62);background:linear-gradient(135deg,rgba(255,143,199,.32),rgba(255,106,168,.18));color:#fff}
+#gaya label,#gayakaomoji label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;font-size:12px}
+  #gaya label select,#gayakaomoji label select{flex:1;width:auto;max-width:180px}
+  #gaya button,#gayakaomoji button{margin-top:4px;width:100%}
   #ekspresi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:233px;overflow-y:auto;padding-right:2px;padding-bottom:2px;scrollbar-width:thin;scrollbar-color:#3a3348 transparent}
   #gestur{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
   #ekspresi button,#gestur button{width:auto;margin:0;padding:6px 2px;font-size:11px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);color:var(--teks-2);font-weight:400;text-align:center}
@@ -433,6 +439,14 @@
     <details id="panelgaya">
       <summary>Tampilan Chibi</summary>
       <div id="gaya"></div>
+    </details>
+    <details id="panelkaomoji">
+      <summary>Bentuk &amp; warna Kaomoji</summary>
+      <div id="gayakaomoji"></div>
+    </details>
+    <details id="panelkarakter">
+      <summary>Unggah karakter sendiri (3D &amp; Live2D)</summary>
+      <div id="karakterisi"></div>
     </details>
     <details id="panelposisi">
       <summary>Posisi &amp; ukuran karakter</summary>
@@ -1715,9 +1729,41 @@ const MOODS = {
   menunjuk:  {f:['(☞ﾟヮﾟ)☞','( •̀_•́)☞'], c:'#8dffb2', ms:800, move:'miring'},
   menari:    {f:['(〜￣▽￣)〜','〜(￣▽￣〜)','♪(┌・。・)┌'], c:'#7dffb2', ms:600, move:'ayun', deco:'♪'},
   genit:     {f:['(´♡‿♡`)☆','(｡•̀ᴗ-)✧'], c:'#ff9ecb', ms:1400, move:'miring', deco:'♥'},
-  menghibur: {f:['(っ˘▽˘)っ♪','ヽ(・∀・)ﾉ'], c:'#ffe45c', ms:700, move:'pantul', deco:'♪'}
+  menghibur: {f:['(っ˘▽˘)っ♪','ヽ(・∀・)ﾉ'], c:'#ffe45c', ms:700, move:'pantul', deco:'♪'},
+  gemas:        {f:['(≧ω≦)','(っ≧ω≦)っ','(≧ω≦)'], c:'#ff9ecb', ms:700, move:'pantul', deco:'♥'},
+  tersipu:      {f:['(⸝⸝> ᴗ•⸝⸝)','(⸝⸝ᵕᴗᵕ⸝⸝)'], c:'#ff8fae', ms:1300, move:'ayun', deco:'♥'},
+  ngakak:       {f:['(ﾉ≧∀≦)ﾉ','(´∀｀*)','(≧∇≦)/'], c:'#ffd84d', ms:380, move:'pantul', deco:'✦'},
+  sinis:        {f:['(¬‿¬)','(¬、¬)','(￢ω￢)'], c:'#c9b8e8', ms:1500, move:'miring'},
+  syok:         {f:['(ﾟДﾟ)','Σ(°△°)','(ﾟДﾟ;)'], c:'#ff9d5c', ms:450, move:'geleng', deco:'!'},
+  melotot:      {f:['(ʘ_ʘ)','(ʘ言ʘ)','(ʘ_ʘ)'], c:'#ff8f5c', ms:1300, deco:'!'},
+  patahhati:    {f:['(´;д;`)💔','(｡•́︿•̀｡)💔'], c:'#8fa3d6', ms:1500, move:'angguk', deco:'♡'},
+  jatuhcinta:   {f:['(♥ω♥*)','(灬♥ω♥灬)','(♥‿♥)'], c:'#ff6fa5', ms:900, move:'ayun', deco:'♥'},
+  ngorok:       {f:['(￣ρ￣)..zzZ','(-ρ-)..zZ','(￣ρ￣)..z'], c:'#8c9bff', ms:1300, move:'angguk', deco:'z'},
+  sakit:        {f:['(´-﹏-`；)','(；´д｀)','(´×ω×`)'], c:'#a8c99f', ms:1500, move:'angguk'},
+  fokus:        {f:['(•̀_•́ )','(-`ェ´-)','(•̀_•́ )'], c:'#6ef3ff', ms:1900},
+  tekad:        {f:['(ง\'̀-\'́)ง','(•̀o•́)ง','(ง\'̀-\'́)ง'], c:'#ff9d5c', ms:700, move:'pantul', deco:'✦'},
+  pasrah:       {f:['┐(´～｀)┌','╮(╯_╰)╭','┐(´～｀)┌'], c:'#b0b8c8', ms:1500, move:'miring'},
+  lelah:        {f:['(´-﹃-`)','(x_x)','(´-﹃-`)'], c:'#9aa8c8', ms:1700, move:'angguk'},
+  ceria:        {f:['(*^▽^*)','ヽ(*・ω・)ﾉ','(*^▽^*)'], c:'#ffe45c', ms:650, move:'pantul', deco:'✿'},
+  damai:        {f:['(˘︶˘)','(´︶`)','(˘︶˘)'], c:'#a8e6cf', ms:2400, move:'ayun', deco:'✿'},
+  nakal:        {f:['( ͡° ͜ʖ ͡°)','(｀∀´)Ψ','(≖‿≖)'], c:'#e59bff', ms:1100, move:'miring', deco:'✦'},
+  iri:          {f:['(¬_¬")','(；一_一)','(｀з´)'], c:'#9fd88f', ms:1400, move:'geleng'},
+  waspada:      {f:['(ｏ・_・)ノ','(・_・ ;)','(ｏ・_・)ノ'], c:'#ffb05c', ms:900, move:'geleng', deco:'!'},
+  merinding:    {f:['{{(>_<)}}','(((ﾟДﾟ)))','{{(>_<)}}'], c:'#9fd8ff', ms:220, move:'geleng'},
+  terkesima:    {f:['(*°▽°*)','(º﹃º)','(*°▽°*)'], c:'#ffd1f0', ms:1200, move:'ayun', deco:'✧'},
+  ngopi:        {f:['( ´▽`)c旦','( ˘▽˘)っ旦','( ´ω`)c旦'], c:'#d9a066', ms:1300, move:'ayun', deco:'~'},
+  membaca:      {f:['(・_・)φ📖','(ーωー)φ📖','(・_・)φ📖'], c:'#c39bff', ms:1800, move:'angguk'},
+  pamit:        {f:['(^_^)/~~','(T▽T)ﾉ~~','(^_^)/~~'], c:'#ffc27a', ms:500, move:'ayun', deco:'✦'},
+  pesta:        {f:['＼(^o^)／🎉','ヾ(≧▽≦*)o','＼(^o^)／🎊'], c:'#ff8fc7', ms:420, move:'pantul', deco:'✦'},
+  ngintip:      {f:['|ω・)','|・ω・)','|ω・) .'], c:'#ffd479', ms:1300, deco:'?'},
+  mewek:        {f:['(இ﹏இ`｡)','(´；ω；`)','(ToT)'], c:'#7fb8ff', ms:450, move:'pantul', deco:'｡'},
+  detektif:     {f:['(⌐■_■)🔍','( •_•)🔍','(⌐■_■)'], c:'#d9c79f', ms:1600, move:'miring', deco:'?'},
+  main:         {f:['(ﾉ•̀ω•́)ﾉ🎮','(•̀ᴗ•́)🎮','(>ᴗ<)🎮'], c:'#8dff9e', ms:500, move:'geleng', deco:'★'},
+  selfie:       {f:['(^▽^)📸','(｡◕‿-｡)📸','(^▽^)✌'], c:'#7dffe0', ms:900, move:'miring', deco:'✦'},
+  syukur:       {f:['(´人｀*)','(⌒人⌒)','(´人｀*)'], c:'#ffe0a0', ms:1900, move:'angguk', deco:'✿'},
+  menyemangati: {f:['ᕦ(ò_óˇ)ᕤ','٩(^ᴗ^)۶','ヽ(>∀<)ﾉ'], c:'#ffb05c', ms:520, move:'pantul', deco:'★'},
 };
-const IDLE = ['santai','santai','senyum','kalem','melamun','nyanyi','penasaran','nguap','kedipgoda','lirik','bosan','jahil','bangga','manja'];
+const IDLE = ['santai','santai','senyum','kalem','melamun','nyanyi','penasaran','nguap','kedipgoda','lirik','bosan','jahil','bangga','manja','damai','ceria','ngintip','ngopi','membaca'];
 function feel(text){
   const t = text.toLowerCase();
   // urutan penting: aturan pertama yang cocok yang dipakai
@@ -1767,7 +1813,23 @@ function feel(text){
     ['menunjuk',/\b(menunjuk|tunjukkan|lihat itu|di sana)\b/],
     ['menari',/\b(menari|dansa|joget|tarian)\b/],
     ['genit',/\b(genit|menggoda|godain)\b/],
-    ['menghibur',/\b(menghibur|hibur|lelucon)\b/]];
+    ['menghibur',/\b(menghibur|hibur|lelucon)\b/],
+    ['patahhati',/\b(patah hati|diputusin|ghosting|di-ghosting)\b/],
+    ['jatuhcinta',/\b(jatuh hati|naksir|kesengsem)\b/],
+    ['ngopi',/\b(kopi|ngopi|ngeteh|teh hangat)\b/],
+    ['membaca',/\b(baca buku|membaca|novel|komik|manga)\b/],
+    ['main',/\b(main game|nge-?game|mabar|push rank)\b/],
+    ['pesta',/\b(ulang tahun|pesta|selamat ya|merayakan)\b/],
+    ['selfie',/\b(selfie|swafoto|foto bareng)\b/],
+    ['sakit',/\b(demam|flu|batuk|pilek|meriang)\b/],
+    ['syukur',/\b(alhamdulillah|syukur|bersyukur)\b/],
+    ['detektif',/\b(misteri|selidiki|menyelidiki|detektif)\b/],
+    ['merinding',/\b(merinding|ngeri|horor)\b/],
+    ['pamit',/\b(pamit|sampai jumpa|bye|berangkat dulu)\b/],
+    ['gemas',/\b(gemas|gemoy|unyu)\b/], ['syok',/\b(syok|shock|astaga)\b/],
+    ['pasrah',/\b(pasrah|ya sudahlah|yaudahlah)\b/], ['iri',/\b(iri|dengki)\b/],
+    ['fokus',/\b(fokus|konsentrasi)\b/], ['tekad',/\b(tekad|pantang mundur|gas terus)\b/],
+    ['ceria',/\b(ceria|riang|gembira)\b/], ['ngintip',/\b(ngintip|mengintip)\b/]];
   return rules.find(r => r[1].test(t))?.[0] || null;
 }
 let jedaCoba = 0;
@@ -1801,6 +1863,32 @@ function isiGestur(){
         S.previewGestur = null;
         for (const lain of wadah.children || []) lain.setAttribute?.('aria-pressed', 'false');
       }, 4000);
+    };
+    wadah.append(b);
+  }
+}
+// pose tambahan yang hanya digambar mode Chibi (nama gestur berawalan x_)
+function tampilPoseChibi(){
+  const wadah = $('gestur');
+  if (!wadah?.querySelectorAll) return;
+  for (const lama of wadah.querySelectorAll('[data-chibi]')) lama.remove();
+  if (S.mode !== 'chibi') return;
+  let jeda = 0;
+  for (const [nama, label] of Object.entries(renderer?.poseKhusus || {})) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.dataset.chibi = '1';
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => {
+      S.preview = null;
+      S.previewGestur = nama;
+      for (const lain of wadah.children) lain.setAttribute('aria-pressed', String(lain === b));
+      clearTimeout(jeda);
+      jeda = setTimeout(() => {
+        if (S.previewGestur === nama) S.previewGestur = null;
+        b.setAttribute('aria-pressed', 'false');
+      }, 5000);
     };
     wadah.append(b);
   }
@@ -1883,8 +1971,15 @@ let gayaChibi = {};
 try { gayaChibi = JSON.parse(localStorage.getItem('gaya')) || {}; } catch {}
 // panel ubah tampilan dibuat dari daftar pilihan milik renderer chibi
 function isiPanelGaya(){
-  const pilihan = renderer?.pilihan, bawaan = renderer?.bawaan;
-  if (!pilihan || !bawaan) return $('gaya').replaceChildren();
+  if (renderer?.nama && renderer.nama !== 'chibi') return;
+  isiPilihan($('gaya'), renderer?.pilihan, renderer?.bawaan);
+}
+function isiPanelKaomoji(){
+  if (renderer?.nama === 'kaomoji') isiPilihan($('gayakaomoji'), renderer.pilihan, renderer.bawaan);
+}
+// gaya Chibi dan Kaomoji disimpan di satu objek; nama kuncinya tidak pernah sama
+function isiPilihan(wadah, pilihan, bawaan){
+  if (!pilihan || !bawaan) return wadah.replaceChildren();
   const simpan = () => localStorage.setItem('gaya', JSON.stringify(gayaChibi));
   const baris = Object.entries(pilihan).map(([nama, p]) => {
     const label = document.createElement('label'), isian = document.createElement(p.opsi ? 'select' : 'input');
@@ -1897,8 +1992,8 @@ function isiPanelGaya(){
   });
   const awal = document.createElement('button');
   awal.textContent = 'Kembalikan bawaan';
-  awal.onclick = () => { gayaChibi = {}; simpan(); isiPanelGaya(); };
-  $('gaya').replaceChildren(...baris, awal);
+  awal.onclick = () => { for (const nama of Object.keys(pilihan)) delete gayaChibi[nama]; simpan(); isiPilihan(wadah, pilihan, bawaan); };
+  wadah.replaceChildren(...baris, awal);
 }
 let modeGen = 0;
 const TATA_BAWAAN = Object.freeze({x: 0, y: 0, skala: 1});
@@ -2140,6 +2235,10 @@ function tampilMode(nama){
     hentikanInersia3d();
   }
   $('panelgaya').hidden = nama !== 'chibi';
+  const panelKao = $('panelkaomoji');
+  if (panelKao) panelKao.hidden = nama !== 'kaomoji';
+  if (nama === 'kaomoji' && typeof isiPanelKaomoji === 'function') isiPanelKaomoji();
+  if (typeof tampilPoseChibi === 'function') tampilPoseChibi();
   isiPanelPosisi();
   for (const b of $('mode').children) {
     const aktif = b.dataset.mode === nama;
@@ -2202,6 +2301,7 @@ async function pilihMode(nama){
     note(`Mode ${label} gagal dimuat: ` + e.message + '; kembali ke Kaomoji.');
   }
   if (g !== modeGen) return;
+  if (!gagal && renderer?.peringatan) note(renderer.peringatan);
   try { localStorage.setItem('mode2', nama); } catch {}
   tampilMode(nama);
   try { globalThis.tutupPipBilaPerlu?.(); } catch {}
@@ -5289,11 +5389,17 @@ const statusMini = pesan => {
   const b = $('minitutup');
   if (b) b.hidden = !miniKendali?.aktif;
 };
+import('/karakter.js').then(m => m.pasangPanel({wadah: $('karakterisi'), pakai: async jenis => {
+  try { renderer?.hentikan?.(); } catch {}
+  renderer = null;
+  await pilihMode(jenis);
+  return renderer?.peringatan || (S.mode === jenis ? null : 'Mode ' + (jenis === '3d' ? '3D' : 'Live2D') + ' gagal dibuka; lihat pesan di layar.');
+}})).catch(e => note('Modul karakter gagal dimuat: ' + e.message));
 import('/teman.js').then(m => {
   teman = m.pasang({S, $, cv, video, cari, sentuh: bereaksi, saran: saranProaktif,
     lajuLihat: ms => siapIndera.then(() => kamera?.setLaju?.(ms)),
     cadangkan: async () => ingatan && boleh('simpan') ? (await ingatan.cadangkan())?.cadangan : null,
-    gantiBusana: g => { gayaChibi = {...g}; localStorage.setItem('gaya', JSON.stringify(gayaChibi)); isiPanelGaya(); }});
+    gantiBusana: g => { const kao = Object.fromEntries(['bentuk', 'kaoWarna', 'kaoIsi', 'kaoPipi'].filter(k => gayaChibi[k]).map(k => [k, gayaChibi[k]])); gayaChibi = {...g, ...kao}; localStorage.setItem('gaya', JSON.stringify(gayaChibi)); isiPanelGaya(); }});
 }).catch(e => note('Modul teman gagal dimuat: ' + e.message));
 import('/mini.js').then(m => {
   miniKendali = m.buatPengendaliMini({

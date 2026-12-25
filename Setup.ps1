@@ -19,6 +19,10 @@ foreach ($a in @(
     @{ path = 'vrm\core\three.core.min.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.min.js' },
     @{ path = 'vrm\core\jsm\loaders\GLTFLoader.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js' },
     @{ path = 'vrm\core\jsm\utils\BufferGeometryUtils.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/utils/BufferGeometryUtils.js' },
+    @{ path = 'vrm\core\jsm\loaders\FBXLoader.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/FBXLoader.js' },
+    @{ path = 'vrm\core\jsm\libs\fflate.module.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/fflate.module.js' },
+    @{ path = 'vrm\core\jsm\curves\NURBSCurve.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/curves/NURBSCurve.js' },
+    @{ path = 'vrm\core\jsm\curves\NURBSUtils.js'; url = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/curves/NURBSUtils.js' },
     @{ path = 'vrm\core\three-vrm.module.min.js'; url = 'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.4.4/lib/three-vrm.module.min.js' },
     @{ path = 'vrm\models\VRM1_Constraint_Twist_Sample.vrm'; url = 'https://raw.githubusercontent.com/pixiv/three-vrm/dev/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm' }
 )) { $model += $a }

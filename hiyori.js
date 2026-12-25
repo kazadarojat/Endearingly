@@ -88,6 +88,38 @@ const RASA = {
   menari:    M(.35, .9, .25, .95, .75, .13, .5, 0, {kepalaX: 3, kepalaY: -4, kepalaZ: 7, badanZ: 5, lenganL: 7, lenganR: 7, gerak: 'goyang'}),
   genit:     M(1, .4, .15, .95, .9, -.17, .25, 0, {mataL: 0, senyumL: 1, mataR: 1.05, senyumR: .2, alisL: -.45, alisR: .25, bolaX: .55, kepalaX: -4, kepalaY: -3, kepalaZ: -7, lenganR: 6, gerak: 'goyang'}),
   menghibur: M(.25, 1, .3, .95, .7, .12, .6, 0, {mataL: .08, mataR: .15, kepalaX: 2, kepalaY: 3, kepalaZ: 5, lenganL: 6, lenganR: 6, gerak: 'lompat'}),
+  gemas:        M(1.1, .45, -.55, .7, 1, -.13, .35, 0, {alisL: -.7, alisR: -.4, bolaY: .35, kepalaX: -5, kepalaY: -4, kepalaZ: -6, lenganL: -10, lenganR: -10, gerak: 'goyang'}),
+  tersipu:      M(.2, .95, -.3, .45, 1, -.12, .1, 0, {alisL: -.4, alisR: -.25, bolaX: -.3, kepalaX: -4, kepalaY: 9, kepalaZ: -7, badanX: -4, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  ngakak:       M(.08, 1, .35, 1, .85, .09, .9, 0, {mataL: .05, mataR: .12, kepalaX: 2, kepalaY: 4, kepalaZ: 5, badanX: 2, badanY: 3, lenganL: .6, lenganR: .6, gerak: 'lompat'}),
+  sinis:        M(.6, .05, 0, .1, .1, .07, .07, 0, {mataL: .28, mataR: .95, alisL: -.8, alisR: .4, bolaX: -.65, bolaY: -.1, kepalaX: -10, kepalaY: 2, kepalaZ: 6, badanX: -3, gerak: 'ayun'}),
+  syok:         M(1.2, 0, -.85, -.8, .15, .02, .95, 0, {alisL: -.95, alisR: -.8, bolaY: .2, kepalaY: -8, kepalaZ: -4, badanX: -3, lenganL: 9.2, lenganR: 9.2, gerak: 'lompat'}),
+  melotot:      M(1.15, .05, -.25, .1, .2, .13, .35, 0, {alisL: -.75, alisR: -.15, bolaX: .35, bolaY: .1, kepalaX: 8, kepalaY: -5, kepalaZ: -6, gerak: 'ayun'}),
+  patahhati:    M(.12, .2, -1, -1.5, .85, .14, .4, 0, {mataL: .1, mataR: .16, senyumL: .15, senyumR: .22, alisL: -1, alisR: -.95, bolaY: -.35, kepalaX: -2, kepalaY: 8, kepalaZ: 4, badanY: 2, lenganL: -10, lenganR: -10, gerak: 'goyang'}),
+  jatuhcinta:   M(1.2, .35, -.55, .85, 1, .09, .5, 0, {alisL: -.65, alisR: -.45, bolaX: .15, bolaY: .3, kepalaX: 3, kepalaY: -5, kepalaZ: 5, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  ngorok:       M(.3, .05, -.2, -.25, .12, .18, .55, 0, {mataL: .24, mataR: .36, kepalaX: -4, kepalaY: 5, bolaY: -.3, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  sakit:        M(.7, .05, -.35, -.55, .3, .13, .3, 0, {mataL: .5, mataR: .88, alisL: -.6, alisR: .25, bolaX: -.45, bolaY: .45, kepalaX: -6, kepalaY: 4, kepalaZ: 10, badanZ: 5, gerak: 'goyang'}),
+  fokus:        M(.8, .05, .15, -.15, .15, .06, .05, 0, {alisL: -.35, alisR: .45, bolaX: -.55, bolaY: .6, kepalaX: -8, kepalaY: -4, kepalaZ: 5, lenganL: -10, gerak: 'ayun'}),
+  tekad:        M(1.15, .45, .35, .95, .55, -.01, .35, 0, {mataL: 1.1, mataR: 1.15, kepalaX: 2, kepalaY: -4, kepalaZ: -3, badanX: 4, lenganL: 4.5, lenganR: 4.5, gerak: 'lompat'}),
+  pasrah:       M(.3, .05, -.85, -1.25, .05, .03, .16, 0, {alisL: -.95, alisR: -.75, bolaY: -.55, kepalaX: 0, kepalaY: 10, kepalaZ: 4, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  lelah:        M(.3, .05, -.2, -.25, .12, .07, .2, 0, {mataL: .24, mataR: .36, kepalaX: -4, kepalaY: 5, bolaY: -.3, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  ceria:        M(.2, 1, .3, 1, .8, .15, .53, 0, {kepalaY: -3, lenganL: 4.2, lenganR: 4.2, gerak: 'lompat'}),
+  damai:        M(.7, .45, -.05, .55, .3, .04, .05, 0, {kepalaY: -1, bolaY: .12, gerak: 'ayun'}),
+  nakal:        M(.9, .35, .1, .95, .65, .1, .43, 0, {mataL: 0, senyumL: 1, mataR: 1.05, senyumR: .15, alisL: -.55, alisR: .35, bolaX: .35, kepalaX: 6, kepalaY: -3, kepalaZ: 6, lenganR: 7.2, gerak: 'goyang'}),
+  iri:          M(.65, .05, .15, -.95, .85, -.05, .2, 0, {mataL: .45, mataR: .78, alisL: -.45, alisR: .55, bolaX: .6, bolaY: -.05, kepalaX: 10, kepalaY: 2, kepalaZ: -5, badanX: 3, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  waspada:      M(1, .05, .55, -.6, .05, .06, .09, 0, {alisL: .6, alisR: .5, bolaX: -.25, kepalaX: -4, kepalaY: 1, badanX: 2, lenganL: -8, lenganR: -8}),
+  merinding:    M(1.1, 0, -.95, -1.1, .05, -.03, .38, 0, {alisL: -1, alisR: -.85, bolaX: -.35, bolaY: -.3, kepalaX: -6, kepalaY: 3, kepalaZ: -4, badanX: -4, badanZ: -3, lenganL: -10, lenganR: -10, gerak: 'getar'}),
+  terkesima:    M(1.2, .55, -.5, .75, .55, .13, .4, 0, {alisL: -.6, alisR: -.45, bolaY: .25, kepalaX: 2, kepalaY: -6, kepalaZ: 4, gerak: 'ayun'}),
+  ngopi:        M(.55, .75, .1, .75, .6, .14, .35, 0, {kepalaX: 3, kepalaY: 2, kepalaZ: 4, lenganL: -4, lenganR: 2.5, gerak: 'angguk'}),
+  membaca:      M(.8, .05, .15, -.15, .15, .17, .07, 0, {alisL: -.35, alisR: .45, bolaX: -.55, bolaY: .6, kepalaX: -8, kepalaY: -4, kepalaZ: 5, lenganL: -10, gerak: 'ayun'}),
+  pamit:        M(.95, .5, .2, 1, .6, -.19, .3, 0, {mataL: 0, senyumL: 1, mataR: 1.1, senyumR: .25, alisL: -.25, alisR: .25, kepalaX: 4, kepalaY: -3, kepalaZ: -5, lenganR: 8, gerak: 'goyang'}),
+  pesta:        M(.15, 1, .3, 1, .8, .17, .58, 0, {kepalaX: 2, kepalaY: -4, kepalaZ: 4, badanX: 3, lenganL: 6.5, lenganR: 6.5, gerak: 'lompat'}),
+  ngintip:      M(1.12, .15, .05, .35, .25, .09, .2, 0, {mataL: 1.0, mataR: 1.15, alisL: -.65, alisR: .15, bolaX: .55, bolaY: .25, kepalaX: 10, kepalaY: -4, kepalaZ: 5, gerak: 'ayun'}),
+  mewek:        M(.12, .2, -1, -1.5, .85, .04, .72, 0, {mataL: .1, mataR: .16, senyumL: .15, senyumR: .22, alisL: -1, alisR: -.95, bolaY: -.35, kepalaX: -2, kepalaY: 8, kepalaZ: 4, badanY: 2, lenganL: -10, lenganR: -10, gerak: 'goyang'}),
+  detektif:     M(.6, .05, 0, .1, .1, .17, .05, 0, {mataL: .28, mataR: .95, alisL: -.8, alisR: .4, bolaX: -.65, bolaY: -.1, kepalaX: -10, kepalaY: 2, kepalaZ: 6, badanX: -3, gerak: 'ayun'}),
+  main:         M(1.15, .45, .35, .95, .55, -.11, .45, 0, {mataL: 1.1, mataR: 1.15, kepalaX: 2, kepalaY: -4, kepalaZ: -3, badanX: 4, lenganL: 4.5, lenganR: 4.5, gerak: 'lompat'}),
+  selfie:       M(.95, .5, .2, 1, .7, -.1, .45, 0, {mataL: 0, senyumL: 1, mataR: 1.08, senyumR: .25, alisL: -.2, alisR: .3, kepalaX: -5, kepalaY: -2, kepalaZ: -6, lenganL: 9.2, gerak: 'goyang'}),
+  syukur:       M(.85, .7, -.6, .55, 1, .09, .16, 0, {alisL: -.75, alisR: -.55, bolaY: .25, kepalaY: 3, kepalaZ: 5, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  menyemangati: M(.25, 1, .3, .95, .7, .07, .7, 0, {mataL: .08, mataR: .15, kepalaX: 2, kepalaY: 3, kepalaZ: 5, lenganL: 6, lenganR: 6, gerak: 'lompat'}),
 };
 
 const GESTUR = ['diam', 'dengar', 'pikir', 'bicara', 'lambai', 'tepuk', 'hormat', 'tunduk',
@@ -556,7 +588,8 @@ function tarikDari(zona, dx, dy) {
   return {bagian: null, k: {x: 0, y: 0, putar: 0}, b: {x: 0, y: 0, putar: 0}};
 }
 
-export async function muatHiyori() {
+// karakter: catatan dari karakter.js; kosong = Hiyori bawaan
+export async function muatHiyori(karakter = null) {
   if (typeof document === 'undefined' || typeof window === 'undefined') throw new Error('Hiyori butuh browser');
   await muatPustaka();
   const cv = document.getElementById('c');
@@ -575,7 +608,7 @@ export async function muatHiyori() {
       view: kanvas, width: wAwal, height: hAwal, backgroundAlpha: 0, antialias: true,
       autoDensity: true, autoStart: false, resolution: Math.min(2, window.devicePixelRatio || 1),
     });
-    model = await PIXI.live2d.Live2DModel.from(MODEL, {autoUpdate: false, autoInteract: false});
+    model = await PIXI.live2d.Live2DModel.from(karakter ? berkasLive2d(karakter) : MODEL, {autoUpdate: false, autoInteract: false});
     app.stage.addChild(model);
     model.anchor.set(.5, .5);
     const k0 = kameraDi(wAwal, hAwal, model.internalModel.width || 2976, model.internalModel.height || 4175);
@@ -589,7 +622,26 @@ export async function muatHiyori() {
 
   const W = model.internalModel.width || 2976, H = model.internalModel.height || 4175;
   const inti = model.internalModel.coreModel;
-  const set = (id, v) => { try { inti.setParameterValueById(id, v); } catch {} };
+  const alias = {};
+  if (karakter) {
+    try {
+      const p = inti.getModel().parameters, ada = new Map([...p.ids].map((id, i) => [id, i]));
+      for (const id of Object.keys(targetDari(normal({})))) {
+        const nama = ada.has(id) ? id : ada.has(namaLama(id)) ? namaLama(id) : null;
+        // rentang lengan tiap model berbeda; hanya yang sama dengan bawaan yang digerakkan
+        alias[id] = nama && /^ParamArm/.test(id) && p.minimumValues[ada.get(nama)] > -9 ? null : nama;
+      }
+    } catch {}
+  }
+  const set = (id, v) => {
+    const nama = karakter ? alias[id] ?? (id in alias ? null : id) : id;
+    if (nama) try { inti.setParameterValueById(nama, v); } catch {}
+  };
+  let kotak = null;
+  if (karakter) {
+    try { model.internalModel.update(16, 0); } catch {}
+    kotak = kotakGambar(model.internalModel, W, H);
+  }
   const awal = normal({});
   let target = targetDari(awal), kini = {...target};
   // Parameter di luar pose (rambut/rok hasil fisika) dibekukan saat mode tenang
@@ -597,7 +649,7 @@ export async function muatHiyori() {
   const beku = [];
   try {
     const ids = inti.getModel().parameters.ids;
-    for (let i = 0; i < ids.length; i++) if (!(ids[i] in target)) beku.push([ids[i], inti.getParameterDefaultValue(i)]);
+    for (let i = 0; i < ids.length; i++) if (!(ids[i] in target) && !Object.values(alias).includes(ids[i])) beku.push([ids[i], inti.getParameterDefaultValue(i)]);
   } catch {}
   let terakhirPar = 0, lebar = wAwal, tinggi = hAwal, mati = false, tataKini = tataDari(null);
   let terakhirT = null, terakhirWaktu = 0, reaksi = null;
@@ -661,7 +713,7 @@ export async function muatHiyori() {
       if (kanvas.style.display !== 'block') kanvas.style.display = 'block';
       kanvas.style.left = '0px'; kanvas.style.top = '0px';
       tataKini = tataDari(o.tata);
-      const k = kameraDi(lw, lh, W, H, st.ex, st.ey, tataKini);
+      const k = kotak ? kameraKarakter(lw, lh, W, H, kotak, st.ex, st.ey, tataKini) : kameraDi(lw, lh, W, H, st.ex, st.ey, tataKini);
       model.scale.set(k.s);
       model.position.set(k.cx, k.cy);
       target = targetDari(st);
@@ -692,6 +744,7 @@ export async function muatHiyori() {
       try { app.render(); } catch {}
     },
     kena(x, y, w, h, ex, ey) {
+      if (kotak) return kenaKarakter(x, y, Math.max(1, w || lebar), Math.max(1, h || tinggi), W, H, kotak, ex || 0, ey || 0, tataKini);
       return kenaDi(x, y, Math.max(1, w || lebar), Math.max(1, h || tinggi), ex, ey, {W, H, tata: tataKini});
     },
     pegang(hit, x, y) {
@@ -721,6 +774,57 @@ export async function muatHiyori() {
     },
     hentikan,
   };
+}
+
+// ---------- karakter unggahan ----------
+// Model lain bisa memakai nama parameter gaya lama (PARAM_ANGLE_X) dan rentang lengan yang berbeda.
+const namaLama = id => id.replace(/([a-z])([A-Z])/g, '$1_$2').replace(/([LR])(Open|Smile|Form)$/, '$1_$2').toUpperCase();
+function berkasLive2d(karakter) {
+  return Object.entries(karakter.berkas).map(([nama, blob]) => {
+    const f = new File([blob], nama, {type: blob.type});
+    Object.defineProperty(f, 'webkitRelativePath', {value: nama});
+    return f;
+  });
+}
+// Kotak yang benar-benar tergambar; kanvas model sering jauh lebih besar dari karakternya.
+function kotakGambar(internal, W, H) {
+  const inti = internal.coreModel, k = {x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity};
+  try {
+    for (let i = 0; i < inti.getDrawableCount(); i++) {
+      if (inti.getDrawableOpacity(i) < .05) continue;
+      const b = internal.getDrawableBounds(i);
+      if (!(b.width > 0) || !(b.height > 0)) continue;
+      k.x1 = Math.min(k.x1, b.x); k.y1 = Math.min(k.y1, b.y); k.x2 = Math.max(k.x2, b.x + b.width); k.y2 = Math.max(k.y2, b.y + b.height);
+    }
+  } catch {}
+  k.x1 = Math.max(0, k.x1); k.y1 = Math.max(0, k.y1); k.x2 = Math.min(W, k.x2); k.y2 = Math.min(H, k.y2);
+  const lebar = k.x2 - k.x1, tinggi = k.y2 - k.y1;
+  return lebar > 10 && tinggi > 10 ? {x: k.x1, y: k.y1, lebar, tinggi} : {x: 0, y: 0, lebar: W, tinggi: H};
+}
+// Karakter seluruh badan diperbesar dari atas; setengah badan ditampilkan utuh.
+export function kameraKarakter(w, h, W, H, kotak, ex = 0, ey = 0, tata = null) {
+  const t = tataDari(tata), jangkung = kotak.tinggi / kotak.lebar > 1.5;
+  const s = Math.min(h * (jangkung ? 1.35 : .9) / kotak.tinggi, w * .92 / kotak.lebar) * t.skala;
+  const atas = h * .06 - (t.skala - 1) * h * .25, utuh = kotak.tinggi * s < h * .94;
+  return {
+    s,
+    cx: w / 2 - (kotak.x + kotak.lebar / 2 - W / 2) * s + ex * w * .01 + t.x / 100 * w,
+    cy: (utuh ? h / 2 - (kotak.y + kotak.tinggi / 2 - H / 2) * s : atas - (kotak.y - H / 2) * s) + ey * h * .008 - t.y / 100 * h,
+  };
+}
+export function kenaKarakter(x, y, w, h, W, H, kotak, ex, ey, tata) {
+  const k = kameraKarakter(w, h, W, H, kotak, ex, ey, tata);
+  const nx = ((x - k.cx) / k.s + W / 2 - kotak.x) / kotak.lebar - .5, ny = ((y - k.cy) / k.s + H / 2 - kotak.y) / kotak.tinggi;
+  if (ny < 0 || ny > 1 || Math.abs(nx) > .5) return null;
+  const kepala = kotak.tinggi / kotak.lebar > 1.5 ? .22 : .5;
+  if (ny < kepala) {
+    if (Math.abs(nx) > .3) return null;
+    if (ny < kepala * .5) return {zona: 'kepala'};
+    return Math.abs(nx) > .08 && ny > kepala * .6 ? {zona: 'pipi', sisi: nx < 0 ? -1 : 1} : {zona: 'wajah'};
+  }
+  if (Math.abs(nx) > .3) return null;
+  if (ny < kepala + .3 * (1 - kepala)) return {zona: ny < kepala * 1.35 && Math.abs(nx) > .1 ? 'bahu' : 'jaga'};
+  return ny > .6 ? {zona: 'kaki'} : {zona: 'jaga'};
 }
 
 export function poseHiyori(o = {}) {

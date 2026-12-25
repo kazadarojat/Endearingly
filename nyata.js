@@ -43,6 +43,15 @@ function normal(o = {}) {
   };
 }
 
+// Suasana tambahan meminjam rona dan ekspresi suasana terdekat.
+const SERUPA = Object.freeze({
+  gemas: 'manja', tersipu: 'malu', ngakak: 'ketawa', sinis: 'curiga', syok: 'kaget', melotot: 'heran',
+  patahhati: 'nangis', jatuhcinta: 'terpesona', ngorok: 'ngantuk', sakit: 'pusing', fokus: 'mikir',
+  tekad: 'semangat', pasrah: 'kecewa', lelah: 'ngantuk', ceria: 'senang', damai: 'kalem', nakal: 'jahil',
+  iri: 'cemburu', waspada: 'jaga', merinding: 'takut', terkesima: 'kagum', ngopi: 'makan', membaca: 'mikir',
+  pamit: 'sapa', pesta: 'menang', ngintip: 'penasaran', mewek: 'nangis', detektif: 'curiga', main: 'semangat',
+  selfie: 'peace', syukur: 'terharu', menyemangati: 'menghibur',
+});
 const RONA = [
   [/^(tidur|ngantuk|nguap)$/, 'rgba(70,90,150,.22)', .28],
   [/^(sedih|nangis|murung|kecewa|menyesal|rindu|melamun|kesepian)$/, 'rgba(80,120,200,.2)', .06],
@@ -54,6 +63,7 @@ const RONA = [
   [/^(malu|bingung|canggung|bengong|bosan|pusing|jahil|merajuk|penasaran|lihat|lirik|kedip|kedipgoda)$/, 'rgba(255,120,150,.1)', 0],
 ];
 function ronaMood(mood) {
+  mood = SERUPA[mood] || mood;
   for (const [pola, warna, gelap] of RONA) if (pola.test(mood)) return {warna, gelap};
   return {warna: 'rgba(210,120,140,.08)', gelap: 0};
 }
@@ -242,6 +252,7 @@ const EKSPRESI_POLA = [
   [/^(bicara|berbicara)$/, {mata: 'senyum', mulut: 'buka', alis: .25, pipi: .55, kilau: .3}],
 ];
 function ekspresiDari(mood) {
+  mood = SERUPA[mood] || mood;
   for (const [pola, patch] of EKSPRESI_POLA) if (pola.test(mood)) return {...EKSPRESI_DASAR, ...patch};
   return {...EKSPRESI_DASAR, alis: .14, pipi: .42, kilau: .12};
 }

@@ -81,7 +81,7 @@ export function sanitasiKeadaan(o = {}) {
   return {
     mood: teks(s.mood, 'santai', 40) || 'santai',
     status: STATUS.includes(s.status) ? s.status : 'siap',
-    gestur: GESTUR.includes(s.gestur) ? s.gestur : null,
+    gestur: GESTUR.includes(s.gestur) || /^x_[a-z]{2,16}$/.test(s.gestur) ? s.gestur : null,
     ex: batas(angka(s.ex, 0), -1, 1),
     ey: batas(angka(s.ey, 0), -1, 1),
     mulut: batas(angka(s.mulut, 0), 0, 1),

@@ -128,6 +128,38 @@ export const RASA = {
   menari:    R(.8, .5, 0, 0, .1, {kepalaY: 3, kepalaX: -4, kepalaZ: 7, badanZ: 5, lenganL: 4, lenganR: 4, miring: .13, buka: .5, gerak: 'goyang'}),
   genit:     R(.7, .45, 0, 0, .05, {kepalaY: -4, kepalaX: -3, kepalaZ: -7, lenganR: 6, miring: -.17, buka: .25, gerak: 'goyang'}),
   menghibur: R(.9, .45, 0, 0, .1, {kepalaY: 2, kepalaX: 3, kepalaZ: 5, lenganL: 4, lenganR: 4, miring: .12, buka: .6, gerak: 'lompat'}),
+  gemas:        R(.7, .55, 0, .05, .05, {bolaY: .35, kepalaY: -5, kepalaX: -4, kepalaZ: -6, lenganL: -10, lenganR: -10, miring: -.13, buka: .35, gerak: 'goyang'}),
+  tersipu:      R(.55, .3, 0, .15, .1, {bolaX: -.3, kepalaY: -8, kepalaX: 6, kepalaZ: -7, badanY: -4, lenganL: -10, lenganR: -10, miring: -.12, buka: .1, gerak: 'ayun'}),
+  ngakak:       R(1, .3, 0, 0, .1, {kepalaY: 2, kepalaX: 4, kepalaZ: 5, badanY: 2, badanX: -3, miring: .09, buka: .9, gerak: 'lompat'}),
+  sinis:        R(.05, .15, .25, .05, .25, {bolaX: -.65, bolaY: -.1, kepalaY: -10, kepalaX: 2, kepalaZ: 6, badanY: -3, miring: .07, buka: .07, gerak: 'ayun'}),
+  syok:         R(0, 0, 0, .05, 1, {bolaY: .2, kepalaX: -8, kepalaZ: -4, badanY: -3, lenganL: 9, lenganR: 9, miring: .02, buka: .95, gerak: 'lompat'}),
+  melotot:      R(.05, .15, 0, 0, .65, {bolaX: .35, bolaY: .1, kepalaY: 8, kepalaX: -5, kepalaZ: -6, miring: .13, buka: .35, gerak: 'ayun'}),
+  patahhati:    R(.05, .05, .1, 1, .15, {bolaY: -.35, kepalaY: -2, kepalaX: 8, kepalaZ: 4, badanX: -2, lenganL: -10, lenganR: -10, miring: .14, buka: .4, gerak: 'goyang'}),
+  jatuhcinta:   R(.6, .35, 0, 0, .55, {bolaX: .15, bolaY: .3, kepalaY: 3, kepalaX: -5, kepalaZ: 5, lenganL: -10, lenganR: -10, miring: .09, buka: .5, gerak: 'ayun'}),
+  ngorok:       R(0, .45, 0, .1, 0, {miring: .18, buka: .55, tutup: .35, kepalaY: -4, kepalaX: 5, bolaY: -.3, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  sakit:        R(.05, .05, .1, .2, .35, {bolaX: -.45, bolaY: .45, kepalaY: -6, kepalaX: 4, kepalaZ: 10, badanZ: 5, miring: .13, buka: .3, gerak: 'goyang'}),
+  fokus:        R(.1, .25, 0, .05, .25, {bolaX: -.55, bolaY: .6, kepalaY: -8, kepalaX: -4, kepalaZ: 5, miring: .06, buka: .05, lenganL: -10, gerak: 'ayun'}),
+  tekad:        R(.75, .2, .1, 0, .25, {kepalaY: 2, kepalaX: -4, kepalaZ: -3, badanY: 4, lenganL: 3, lenganR: 3, miring: -.01, buka: .35, gerak: 'lompat'}),
+  pasrah:       R(.05, .05, .1, .9, .1, {bolaY: -.55, kepalaX: 10, kepalaZ: 4, lenganL: -10, lenganR: -10, miring: .03, buka: .16, gerak: 'ayun'}),
+  lelah:        R(0, .45, 0, .1, 0, {miring: .07, buka: .2, tutup: .35, kepalaY: -4, kepalaX: 5, bolaY: -.3, lenganL: -10, lenganR: -10, gerak: 'ayun'}),
+  ceria:        R(1, .35, 0, 0, .2, {kepalaX: -3, lenganL: 2, lenganR: 2, miring: .15, buka: .53, gerak: 'lompat'}),
+  damai:        R(.45, .75, 0, 0, 0, {kepalaX: -1, bolaY: .12, miring: .04, buka: .05, gerak: 'ayun'}),
+  nakal:        R(.6, .25, .05, 0, .15, {bolaX: .35, kepalaY: 6, kepalaX: -3, kepalaZ: 6, lenganR: 6, miring: .1, buka: .43, gerak: 'goyang'}),
+  iri:          R(.05, .1, .45, .35, .1, {bolaX: .6, bolaY: -.05, kepalaY: 10, kepalaX: 2, kepalaZ: -5, badanY: 3, lenganL: -10, lenganR: -10, miring: -.05, buka: .2, gerak: 'ayun'}),
+  waspada:      R(.05, .1, .45, .05, .05, {bolaX: -.25, kepalaY: -4, kepalaX: 1, badanY: 2, lenganL: -8, lenganR: -8, miring: .06, buka: .09, gerak: 'diam'}),
+  merinding:    R(0, 0, .05, .35, .7, {bolaX: -.35, bolaY: -.3, kepalaY: -6, kepalaX: 3, kepalaZ: -4, badanY: -4, badanZ: -3, lenganL: -10, lenganR: -10, miring: -.03, buka: .38, gerak: 'getar'}),
+  terkesima:    R(.55, .3, 0, 0, .65, {bolaY: .25, kepalaY: 2, kepalaX: -6, kepalaZ: 4, miring: .13, buka: .4, gerak: 'ayun'}),
+  ngopi:        R(.55, .35, 0, 0, .1, {kepalaY: 3, kepalaX: 2, kepalaZ: 4, miring: .14, buka: .35, gerak: 'angguk'}),
+  membaca:      R(.1, .25, 0, .05, .25, {bolaX: -.55, bolaY: .6, kepalaY: -8, kepalaX: -4, kepalaZ: 5, miring: .17, buka: .07, lenganL: -10, gerak: 'ayun'}),
+  pamit:        R(.65, .35, 0, 0, .05, {kepalaY: 4, kepalaX: -3, kepalaZ: -5, miring: -.19, lenganR: 8, buka: .3, gerak: 'goyang'}),
+  pesta:        R(1, .4, 0, 0, .15, {kepalaX: -4, kepalaZ: 4, lenganL: 4, lenganR: 4, miring: .17, buka: .58, gerak: 'lompat'}),
+  ngintip:      R(.25, .25, 0, 0, .45, {bolaX: .55, bolaY: .25, kepalaY: 10, kepalaX: -4, kepalaZ: 5, miring: .09, buka: .2, gerak: 'ayun'}),
+  mewek:        R(.05, .05, .1, 1, .15, {bolaY: -.35, kepalaY: -2, kepalaX: 8, kepalaZ: 4, badanX: -2, lenganL: -10, lenganR: -10, miring: .04, buka: .72, gerak: 'goyang'}),
+  detektif:     R(.05, .15, .25, .05, .25, {bolaX: -.65, bolaY: -.1, kepalaY: -10, kepalaX: 2, kepalaZ: 6, badanY: -3, miring: .17, buka: .05, gerak: 'ayun'}),
+  main:         R(.75, .2, .1, 0, .25, {kepalaY: 2, kepalaX: -4, kepalaZ: -3, badanY: 4, lenganL: 3, lenganR: 3, miring: -.11, buka: .45, gerak: 'lompat'}),
+  selfie:       R(.7, .35, 0, 0, .1, {kepalaY: -5, kepalaX: -2, kepalaZ: -6, lenganL: 8, miring: -.1, buka: .45, gerak: 'goyang'}),
+  syukur:       R(.55, .4, 0, .5, .15, {bolaY: .25, kepalaX: 3, kepalaZ: 5, lenganL: -10, lenganR: -10, miring: .09, buka: .16, gerak: 'ayun'}),
+  menyemangati: R(.9, .45, 0, 0, .1, {kepalaY: 2, kepalaX: 3, kepalaZ: 5, lenganL: 4, lenganR: 4, miring: .07, buka: .7, gerak: 'lompat'}),
 };
 
 const GESTUR = ['diam', 'dengar', 'pikir', 'bicara', 'lambai', 'tepuk', 'hormat', 'tunduk',
@@ -242,14 +274,14 @@ export function poseDari(sumber = {}, umurGestur = 0) {
   const hL = angka(r.lenganL, 0), hR = angka(r.lenganR, 0);
   const naikL = Math.max(0, hL), rapatL = Math.min(0, hL);
   const naikR = Math.max(0, hR), rapatR = Math.min(0, hR);
-  let tanganLX = 0.16 + naikL * .032 + rapatL * .004;
-  let tanganLY = -0.93 + naikL * .085 + rapatL * .008;
+  let tanganLX = 0.34 + naikL * .032 + rapatL * .004;
+  let tanganLY = -0.89 + naikL * .085 + rapatL * .008;
   let tanganLZ = 0.10 + naikL * .020;
-  let tanganRX = -(0.16 + naikR * .032 + rapatR * .004);
-  let tanganRY = -0.93 + naikR * .085 + rapatR * .008;
+  let tanganRX = -(0.34 + naikR * .032 + rapatR * .004);
+  let tanganRY = -0.89 + naikR * .085 + rapatR * .008;
   let tanganRZ = 0.10 + naikR * .020;
-  let polLX = .30, polLY = -.85, polLZ = -.35;
-  let polRX = -.30, polRY = -.85, polRZ = -.35;
+  let polLX = .45, polLY = -.82, polLZ = -.35;
+  let polRX = -.45, polRY = -.82, polRZ = -.35;
   let putarL = 0, putarR = 0;
 
   if (!tenang) {
@@ -290,7 +322,7 @@ export function poseDari(sumber = {}, umurGestur = 0) {
       kepalaX -= 2 * k;
     }
   } else if (g === 'dengar') {
-    tanganLX = 0.15; tanganLY = 0.12; tanganLZ = 0.10;
+    tanganLX = 0.30; tanganLY = 0.10; tanganLZ = 0.14;
     polLX = 1.0; polLY = -.32; polLZ = -.10;
     putarL = 25;
     kepalaZ -= 7;
@@ -307,12 +339,12 @@ export function poseDari(sumber = {}, umurGestur = 0) {
     const ay = tenang ? 0 : Math.sin(st.t * .006);
     const ay2 = tenang ? 0 : Math.sin(st.t * .008 + .6);
     const ay3 = tenang ? 0 : Math.sin(st.t * .008 + 1.9);
-    tanganLX = -0.02 + ay * .06;
-    tanganLY = -0.36 + ay2 * .07;
-    tanganLZ = 0.55 + (tenang ? 0 : Math.sin(st.t * .005) * .06);
-    tanganRX = 0.02 - ay * .06;
-    tanganRY = -0.36 + ay3 * .07;
-    tanganRZ = 0.55 + (tenang ? 0 : Math.sin(st.t * .005 + 1.1) * .06);
+    tanganLX = 0.20 + ay * .06;
+    tanganLY = -0.60 + ay2 * .08;
+    tanganLZ = 0.42 + (tenang ? 0 : Math.sin(st.t * .005) * .06);
+    tanganRX = -0.20 - ay * .06;
+    tanganRY = -0.60 + ay3 * .08;
+    tanganRZ = 0.42 + (tenang ? 0 : Math.sin(st.t * .005 + 1.1) * .06);
     kepalaX += 2;
   } else if (g === 'tepuk') {
     const bukaTangan = tenang ? .07 : .05 + Math.abs(Math.sin(umur * 11)) * .22;
@@ -330,11 +362,11 @@ export function poseDari(sumber = {}, umurGestur = 0) {
   } else if (g === 'tunduk') {
     kepalaX += 22;
     badanX += 10;
-    tanganLX = 0.14; tanganLY = -0.90; tanganLZ = 0.24;
-    tanganRX = -0.14; tanganRY = -0.90; tanganRZ = 0.24;
+    tanganLX = 0.30; tanganLY = -0.86; tanganLZ = 0.26;
+    tanganRX = -0.30; tanganRY = -0.86; tanganRZ = 0.26;
   } else if (g === 'doa') {
-    tanganLX = -0.22; tanganLY = -0.26; tanganLZ = 0.44;
-    tanganRX = 0.22; tanganRY = -0.26; tanganRZ = 0.44;
+    tanganLX = -0.10; tanganLY = -0.32; tanganLZ = 0.46;
+    tanganRX = 0.10; tanganRY = -0.32; tanganRZ = 0.46;
     polLX = .45; polLY = -.82; polLZ = -.10;
     polRX = -.45; polRY = -.82; polRZ = -.10;
     kepalaX += 7;
@@ -345,8 +377,8 @@ export function poseDari(sumber = {}, umurGestur = 0) {
     kepalaX += 1;
     badanY -= 4;
   } else if (g === 'hati') {
-    tanganLX = -0.16; tanganLY = 0.70; tanganLZ = 0.26;
-    tanganRX = 0.16; tanganRY = 0.70; tanganRZ = 0.26;
+    tanganLX = -0.02; tanganLY = 0.66; tanganLZ = 0.24;
+    tanganRX = 0.02; tanganRY = 0.66; tanganRZ = 0.24;
     polLX = .85; polLY = -.15; polLZ = -.10;
     polRX = -.85; polRY = -.15; polRZ = -.10;
     kepalaZ -= 8;
@@ -378,8 +410,8 @@ export function poseDari(sumber = {}, umurGestur = 0) {
     polLX = 1.0; polLY = .15; polLZ = -.35;
     polRX = -1.0; polRY = .15; polRZ = -.35;
   } else if (g === 'mohon') {
-    tanganLX = -0.20; tanganLY = 0.00; tanganLZ = 0.43;
-    tanganRX = 0.20; tanganRY = 0.00; tanganRZ = 0.43;
+    tanganLX = -0.09; tanganLY = -0.08; tanganLZ = 0.46;
+    tanganRX = 0.09; tanganRY = -0.08; tanganRZ = 0.46;
     polLX = .42; polLY = -.84; polLZ = -.10;
     polRX = -.42; polRY = -.84; polRZ = -.10;
     kepalaX += 8;
@@ -552,22 +584,26 @@ function kanvasTigaD(cv) {
   return k;
 }
 
-export async function muatTigaD() {
+// karakter: catatan dari karakter.js ({format, utama, berkas: {nama: Blob}}); kosong = karakter bawaan
+export async function muatTigaD(karakter = null) {
   if (typeof document === 'undefined' || typeof window === 'undefined') throw new Error('Avatar 3D butuh browser');
   const cv = document.getElementById('c');
   if (!cv) throw new Error('Kanvas utama tidak ditemukan');
 
   let kanvas = kanvasTigaD(cv);
 
-  let THREE = null, GLTFLoader = null, VRMLoaderPlugin = null, VRMUtils = null;
+  let THREE = null, GLTFLoader = null, VRMLoaderPlugin = null, VRMUtils = null, VRMHumanoid = null;
   let renderer = null, scene = null, kamera = null, vrm = null, bingkai = null;
   let mati = false;
+  let gpuHilang = false;
+  kanvas.addEventListener('webglcontextlost', e => { e.preventDefault?.(); gpuHilang = true; });
 
   function bersihkan() {
     try { if (bayangan) { scene?.remove?.(bayangan); bayangan.geometry?.dispose?.(); bayangan.material?.map?.dispose?.(); bayangan.material?.dispose?.(); } } catch {}
     bayangan = null;
     cahayaUtama = cahayaIsi = cahayaRim = null;
     try { if (vrm && VRMUtils?.deepDispose) VRMUtils.deepDispose(vrm.scene); } catch {}
+    try { vrm?.lepas?.(); } catch {}
     try {
       if (renderer) {
         const gl = renderer.getContext?.();
@@ -581,15 +617,15 @@ export async function muatTigaD() {
 
   let simpul, tulang, istirahat, lengan, tatap, em, namaAda, bayangan = null;
   let cahayaUtama = null, cahayaIsi = null, cahayaRim = null;
-  let lebarBayangan = 0;
+  let lebarBayangan = 0, balik = 1;
   let yDasar = 0, rotasiDasar = 0;
   try {
-    const [THREE_, {GLTFLoader: Loader}, {VRMLoaderPlugin: Plugin, VRMUtils: Utils}] = await Promise.all([
+    const [THREE_, {GLTFLoader: Loader}, {VRMLoaderPlugin: Plugin, VRMUtils: Utils, VRMHumanoid: Humanoid}] = await Promise.all([
       import('three'),
       import('three/addons/loaders/GLTFLoader.js'),
       import('@pixiv/three-vrm'),
     ]);
-    THREE = THREE_; GLTFLoader = Loader; VRMLoaderPlugin = Plugin; VRMUtils = Utils;
+    THREE = THREE_; GLTFLoader = Loader; VRMLoaderPlugin = Plugin; VRMUtils = Utils; VRMHumanoid = Humanoid;
     // konteks WebGL bisa gagal sementara saat GPU sibuk; coba ulang dengan setelan lebih ringan
     let galatGL = null;
     const opsiGL = [
@@ -625,15 +661,23 @@ export async function muatTigaD() {
     scene.add(rim);
     cahayaUtama = cahaya; cahayaIsi = isi; cahayaRim = rim;
 
-    const pemuat = new GLTFLoader();
-    pemuat.register(parser => new VRMLoaderPlugin(parser));
-    const gltf = await pemuat.loadAsync(MODEL).catch(() => pemuat.loadAsync(MODEL_CADANGAN));
-    vrm = gltf.userData?.vrm;
-    if (!vrm || !vrm.scene) throw new Error('Model VRM tidak valid');
-    VRMUtils.removeUnnecessaryVertices?.(gltf.scene);
-    VRMUtils.combineSkeletons?.(gltf.scene);
-    VRMUtils.combineMorphs?.(vrm);
-    if (vrm.meta?.metaVersion === '0') VRMUtils.rotateVRM0?.(vrm);
+    if (karakter?.format === 'fbx') {
+      vrm = await (await import('/fbx3d.js')).muatFbx({THREE, VRMHumanoid, karakter});
+    } else {
+      const pemuat = new GLTFLoader();
+      pemuat.register(parser => new VRMLoaderPlugin(parser));
+      const gltf = karakter
+        ? await pemuat.parseAsync(await karakter.berkas[karakter.utama].arrayBuffer(), '')
+        : await pemuat.loadAsync(MODEL).catch(() => pemuat.loadAsync(MODEL_CADANGAN));
+      vrm = gltf.userData?.vrm;
+      if (!vrm || !vrm.scene) throw new Error('Model VRM tidak valid');
+      VRMUtils.removeUnnecessaryVertices?.(gltf.scene);
+      VRMUtils.combineSkeletons?.(gltf.scene);
+      VRMUtils.combineMorphs?.(vrm);
+      if (vrm.meta?.metaVersion === '0') VRMUtils.rotateVRM0?.(vrm);
+    }
+    // VRM 0.x menghadap -Z lalu diputar 180°: sumbu X dan Z tulangnya terbalik
+    balik = vrm.meta?.metaVersion === '0' ? -1 : 1;
     vrm.scene.traverse(o => { o.frustumCulled = false; });
     scene.add(vrm.scene);
     yDasar = vrm.scene.position.y;
@@ -682,6 +726,15 @@ export async function muatTigaD() {
     };
     istirahat = {};
     for (const k in tulang) if (tulang[k]) istirahat[k] = tulang[k].quaternion.clone();
+    // tulang normalized: lengan kiri ke +X, jadi menekuk ke bawah = putar Z negatif
+    for (const [sisi, arah] of [['left', -1], ['right', 1]]) {
+      ['Index', 'Middle', 'Ring', 'Little'].forEach((nama, i) => {
+        for (const ruas of ['Proximal', 'Intermediate', 'Distal']) {
+          const b = norm(sisi + nama + ruas);
+          if (b) b.rotation.z = balik * arah * (16 + i * 5) * D;
+        }
+      });
+    }
     lengan = {};
     for (const s2 of ['L', 'R']) {
       const bahu = tulang['lengan' + s2], bawah = tulang['siku' + s2], tangan = tulang['tangan' + s2];
@@ -689,10 +742,16 @@ export async function muatTigaD() {
       const l1 = bawah.position.length() || .22, l2 = tangan.position.length() || .215;
       lengan[s2] = {
         bahu, bawah, tangan, l1, l2, total: l1 + l2,
-        restDir: new THREE.Vector3(s2 === 'L' ? 1 : -1, 0, 0),
+        restDir: bawah.position.clone().normalize(), restDirB: tangan.position.clone().normalize(),
         restBahu: istirahat['lengan' + s2].clone(), restBawah: istirahat['siku' + s2].clone(),
         restTangan: istirahat['tangan' + s2].clone(),
       };
+    }
+
+    // model tanpa rangka manusia: titik sentuh perkiraan supaya tetap bisa disapa
+    if (!simpul.kepala) {
+      const titik = y => { const o = new THREE.Object3D(); o.position.set(pusat.x, kotak.min.y + ukuran.y * y, pusat.z); vrm.scene.add(o); return o; };
+      simpul = {kepala: titik(.84), leher: titik(.74), dada: titik(.62), pinggul: titik(.45)};
     }
 
     tatap = new THREE.Object3D();
@@ -733,7 +792,7 @@ export async function muatTigaD() {
   function aturTulang(nama, pitch, yaw, roll) {
     const b = tulang[nama];
     if (!b) return;
-    eTmp.set(pitch * D, yaw * D, roll * D, 'YXZ');
+    eTmp.set(balik * pitch * D, yaw * D, balik * roll * D, 'YXZ');
     b.quaternion.copy(istirahat[nama] || b.quaternion).multiply(qTmp.setFromEuler(eTmp));
   }
   function ikLengan(s2, tx, ty, tz, px, py, pz, putar) {
@@ -764,11 +823,12 @@ export async function muatTigaD() {
 
     a.bawah.getWorldQuaternion(ikQ).invert();
     ikV.copy(ikT).sub(ikE).normalize().applyQuaternion(ikQ);
-    a.bawah.quaternion.copy(a.restBawah).multiply(ikQB.setFromUnitVectors(a.restDir, ikV));
+    a.bawah.quaternion.copy(a.restBawah).multiply(ikQB.setFromUnitVectors(a.restDirB, ikV));
     a.tangan.quaternion.copy(a.restTangan);
-    if (putar) a.tangan.quaternion.multiply(qTmp.setFromAxisAngle(ikX, putar * D));
+    if (putar) a.tangan.quaternion.multiply(qTmp.setFromAxisAngle(ikX, balik * putar * D));
   }
   function terapkanTulang(p) {
+    if (!vrm.humanoid) vrm.scene.rotation.set(p.kepalaX * .15 * D, vrm.scene.rotation.y + p.kepalaY * .4 * D, p.kepalaZ * .25 * D);
     aturTulang('kepala', p.kepalaX, p.kepalaY, p.kepalaZ);
     aturTulang('leher', p.kepalaX * .25, p.kepalaY * .25, p.kepalaZ * .25);
     aturTulang('tulangBelakang', p.badanX * .28, p.badanY * .28, p.badanZ * .28);
@@ -825,6 +885,8 @@ export async function muatTigaD() {
   return {
     nama: '3d',
     gambar(g, w, h, o = {}) {
+      // konteks hilang = kanvas putih; lempar supaya aplikasi kembali ke Kaomoji dengan pesan jelas
+      if (gpuHilang) throw new Error('memori GPU penuh, mode 3D dimatikan');
       const st = normal(o);
       const panggung = panggungDari(o.panggung);
       latar(g, w, h, st.tenang ? 0 : st.t / 1000, st.tenang, panggung);
